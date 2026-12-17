@@ -1,0 +1,32 @@
+{
+  "name": "lifetask",
+  "version": "0.1.0",
+  "private": true,
+  "description": "LifeTask privacy-first platform: REST API and unified OAuth + remote MCP server",
+  "type": "module",
+  "engines": {
+    "node": ">=22.19.0",
+    "npm": ">=10.9.0"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "typecheck": "npm run build --workspace @lifetask/mcp-core && npm run typecheck --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "test": "npm run build --workspace @lifetask/mcp-core && npm run test --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present",
+    "docs:generate": "npm run docs:generate --workspace lifetask-api",
+    "docs:validate": "npm run docs:validate --workspace lifetask-api",
+    "docs:check": "npm run docs:check --workspace lifetask-api",
+    "worker:build": "npm run worker:build --workspace lifetask-api",
+    "worker:deploy": "npm run worker:deploy --workspace lifetask-api",
+    "mcp:worker:build": "npm run build --workspace @lifetask/mcp-core && npm run build --workspace @lifetask/mcp-worker",
+    "mcp:worker:deploy": "npm run build --workspace @lifetask/mcp-core && npm run deploy --workspace @lifetask/mcp-worker"
+  },
+  "overrides": {
+    "glob": "14.0.6",
+    "minimatch": "11.0.8"
+  }
+}

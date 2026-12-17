@@ -1,0 +1,74 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "lifetask-api",
+  "main": "dist/worker.js",
+  "compatibility_date": "2026-11-13",
+  "compatibility_flags": ["nodejs_compat"],
+  "build": {
+    "command": "npm run build"
+  },
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "head_sampling_rate": 1 },
+    "traces": { "enabled": true, "head_sampling_rate": 0.1 }
+  },
+  "triggers": {
+    "crons": ["* * * * *"]
+  },
+  "vars": {
+    "NODE_ENV": "development",
+    "APP_NAME": "lifetask-api",
+    "APP_URL": "http://localhost:8787",
+    "DATABASE_PROVIDER": "d1",
+    "AUTH_PROVIDER": "better-auth",
+    "EMAIL_PROVIDER": "disabled",
+    "STORAGE_PROVIDER": "r2",
+    "MONITORING_PROVIDER": "none"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "lifetask-api",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations/sqlite"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "STORAGE",
+      "bucket_name": "lifetask-api-files"
+    }
+  ],
+  "env": {
+    "staging": {
+      "vars": {
+        "NODE_ENV": "staging",
+        "APP_NAME": "lifetask-api",
+        "APP_URL": "https://staging.example.com",
+        "CORS_ORIGINS": "https://staging-app.example.com",
+        "DATABASE_PROVIDER": "d1",
+        "AUTH_PROVIDER": "better-auth",
+        "EMAIL_PROVIDER": "plunk",
+        "STORAGE_PROVIDER": "r2",
+        "MONITORING_PROVIDER": "none"
+      },
+      "d1_databases": [{ "binding": "DB", "database_name": "lifetask-api-staging", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations/sqlite" }],
+      "r2_buckets": [{ "binding": "STORAGE", "bucket_name": "lifetask-api-files-staging" }]
+    },
+    "production": {
+      "vars": {
+        "NODE_ENV": "production",
+        "APP_NAME": "lifetask-api",
+        "APP_URL": "https://api.example.com",
+        "CORS_ORIGINS": "https://app.example.com",
+        "DATABASE_PROVIDER": "d1",
+        "AUTH_PROVIDER": "better-auth",
+        "EMAIL_PROVIDER": "plunk",
+        "STORAGE_PROVIDER": "r2",
+        "MONITORING_PROVIDER": "none"
+      },
+      "d1_databases": [{ "binding": "DB", "database_name": "lifetask-api-production", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations/sqlite" }],
+      "r2_buckets": [{ "binding": "STORAGE", "bucket_name": "lifetask-api-files-production" }]
+    }
+  }
+}
