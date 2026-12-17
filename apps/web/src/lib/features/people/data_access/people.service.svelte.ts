@@ -27,6 +27,26 @@ export class PeopleService {
     this.items.find((item) => item.id === this.selectedId) ?? this.items[0] ?? null
   );
 
+  groupedCategories = $derived.by(() => {
+    const labels: Record<string, string> = {
+      family: 'Family',
+      close_friends: 'Close Friends',
+      friend: 'Casual Friends',
+      colleague: 'Colleagues'
+    };
+    const buckets = new Map<string, ContactItem[]>();
+    for (const person of this.items) {
+      const list = buckets.get(person.category) ?? [];
+      list.push(person);
+      buckets.set(person.category, list);
+    }
+    return [...buckets.entries()].map(([key, contacts]) => ({
+      key,
+      label: labels[key] ?? key,
+      contacts
+    }));
+  });
+
   /**
   - @author arefin
   - @description Loads all contacts in the Personal CRM

@@ -169,6 +169,41 @@ export class NotesService {
 
   /**
   - @author arefin
+  - @description Toggles a Markdown checklist line (- [ ] or - [x]) inside a note and persists it
+  */
+  async toggleChecklistLine(note: NoteItem, lineIndex: number): Promise<void> {
+    const lines = note.content.split('\n');
+    const target = lines[lineIndex];
+    if (target === undefined) return;
+    if (/^\s*-\s+\[\s\]/.test(target)) {
+      lines[lineIndex] = target.replace(/-\s+\[\s\]/, '- [x]');
+    } else if (/^\s*-\s+\[[xX]\]/.test(target)) {
+      lines[lineIndex] = target.replace(/-\s+\[[xX]\]/, '- [ ]');
+    } else {
+      return;
+    }
+    const nextContent = lines.join('\n');
+    try {
+      const updated = await notesApiService.updateNote(note.id, { content: nextContent });
+      const mapped = notesTransformService.fromApi(updated);
+      this.items = this.items.map((item) => (item.id === mapped.id ? mapped : item));
+    } catch (cause) {
+      toast.error(cause instanceof Error ? cause.message : 'Unable to update checklist');
+    }
+  }
+
+  /**
+  - @author arefin
+  - @description Copies an internal deep link for referencing the note from tasks or journal entries
+  */
+  async copyDeepLink(noteId: string): Promise<void> {
+    const link = `lifetask://notes/${noteId}`;
+    await navigator.clipboard?.writeText(link).catch(() => undefined);
+    toast.success('Deep link copied to clipboard');
+  }
+
+  /**
+  - @author arefin
   - @description Generates and copies a read-only public web link for a note
   */
   async sharePublic(noteId: string): Promise<void> {

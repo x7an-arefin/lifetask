@@ -7,6 +7,7 @@
   import { getPeopleService } from '../data_access/people.service.svelte';
 
   const service = getPeopleService();
+  const cadenceChips = ['Every week', 'Every 2 weeks', 'Every month', 'Every 3 months'];
 </script>
 
 <FormSheet
@@ -65,6 +66,17 @@
         bind:value={service.formCadence}
         placeholder="e.g., Every week, Every 3 months"
       />
+      <div class="flex flex-wrap gap-1.5">
+        {#each cadenceChips as chip}
+          <button
+            type="button"
+            onclick={() => (service.formCadence = chip)}
+            class="rounded-full border border-border bg-background px-2.5 py-0.5 text-[11px] text-muted-foreground hover:bg-accent hover:text-foreground"
+          >
+            {chip}
+          </button>
+        {/each}
+      </div>
     </div>
     <div class="flex flex-col gap-2">
       <Label for="person-birthday">Birthday</Label>

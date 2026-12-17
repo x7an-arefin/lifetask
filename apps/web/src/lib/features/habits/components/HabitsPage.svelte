@@ -9,7 +9,10 @@
   import Pencil from '@lucide/svelte/icons/pencil';
   import Trash2 from '@lucide/svelte/icons/trash-2';
   import Trophy from '@lucide/svelte/icons/trophy';
+  import ChevronLeft from '@lucide/svelte/icons/chevron-left';
+  import ChevronRight from '@lucide/svelte/icons/chevron-right';
   import * as Card from '@shared/ui/card';
+  import { todayIsoDate } from '@shared/formatters/date';
   import { Button } from '@shared/ui/button';
   import { Badge } from '@shared/ui/badge';
   import PageHeader from '@shared/components/PageHeader.svelte';
@@ -23,6 +26,7 @@
 
   const workspace = getWorkspaceService();
   const service = setHabitsService(new HabitsService());
+  const today = todayIsoDate();
 
   onMount(() => {
     service.load();
@@ -150,9 +154,35 @@
         <table class="w-full min-w-[680px] border-collapse text-left text-xs">
           <thead>
             <tr class="border-b border-border bg-muted/40 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-              <th class="px-4 py-3">Habit</th>
+              <th class="px-4 py-3">
+                <div class="flex items-center justify-between gap-2">
+                  <span>Habit</span>
+                  <div class="inline-flex items-center gap-1">
+                    <button
+                      type="button"
+                      onclick={() => service.shiftWindow(7)}
+                      class="rounded p-1 hover:bg-accent hover:text-foreground"
+                      aria-label="Previous dates"
+                    >
+                      <ChevronLeft class="size-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onclick={() => service.shiftWindow(-7)}
+                      disabled={service.windowOffset === 0}
+                      class="rounded p-1 hover:bg-accent hover:text-foreground disabled:opacity-40"
+                      aria-label="Next dates"
+                    >
+                      <ChevronRight class="size-3.5" />
+                    </button>
+                  </div>
+                </div>
+              </th>
               {#each service.dates as date}
-                <th class="px-2 py-3 text-center">{date.slice(5)}</th>
+                {@const isToday = date === today}
+                <th class="px-2 py-3 text-center {isToday ? 'bg-primary/15 text-primary' : ''}">
+                  {date.slice(5)}
+                </th>
               {/each}
               <th class="px-3 py-3 text-center">Best</th>
               <th class="px-3 py-3 text-right">Actions</th>
@@ -181,7 +211,8 @@
                     {#each service.dates as date}
                       {@const entry = habit.logsByDate?.[date]}
                       {@const done = Boolean(entry && entry.count > 0 && entry.status !== 'skipped')}
-                      <td class="px-1.5 py-2 text-center">
+                      {@const isToday = date === today}
+                      <td class="px-1.5 py-2 text-center {isToday ? 'bg-primary/5' : ''}">
                         <button
                           type="button"
                           ondblclick={(event) => service.trackCell(habit, date, event.altKey)}
@@ -221,6 +252,26 @@
                 {/each}
               {/if}
             {/each}
+            <tr class="border-t border-border bg-muted/20">
+              <td class="px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                Daily Mood
+              </td>
+              {#each service.dates as date}
+                {@const isToday = date === today}
+                <td class="px-1.5 py-2 text-center {isToday ? 'bg-primary/5' : ''}">
+                  <button
+                    type="button"
+                    onclick={() => (workspace.moodSheetOpen = true)}
+                    title="Log mood for {date}"
+                    aria-label="Log mood for {date}"
+                    class="mx-auto flex size-7 items-center justify-center rounded-full border border-border/70 bg-background text-muted-foreground transition-colors hover:border-primary hover:text-primary"
+                  >
+                    <Smile class="size-3.5" />
+                  </button>
+                </td>
+              {/each}
+              <td colspan="2"></td>
+            </tr>
           </tbody>
         </table>
       </div>

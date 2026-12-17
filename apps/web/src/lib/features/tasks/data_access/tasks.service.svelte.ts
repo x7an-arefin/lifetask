@@ -26,6 +26,7 @@ export class TasksService {
   expandedTaskId = $state<string | null>(null);
   subtasksByTask = $state<Record<string, TaskSubtaskItem[]>>({});
   newSubtaskTitle = $state('');
+  quickAddTitle = $state('');
   laterCollapsed = $state(false);
   searchQuery = $state('');
   loading = $state(true);
@@ -213,6 +214,55 @@ export class TasksService {
       this.subtasksByTask = { ...this.subtasksByTask, [taskId]: list };
     } catch (cause) {
       toast.error(cause instanceof Error ? cause.message : 'Unable to update subtask');
+    }
+  }
+
+  /**
+  - @author arefin
+  - @description Quickly creates a new task in the default active section via inline input
+  */
+  async quickAddTask(event: SubmitEvent): Promise<void> {
+    event.preventDefault();
+    const title = this.quickAddTitle.trim();
+    if (!title || !this.selectedAreaId) return;
+    try {
+      await tasksApiService.create(
+        tasksTransformService.toCreatePayload(
+          {
+            areaId: this.selectedAreaId,
+            goalId: this.selectedGoalId || null,
+            title,
+            description: '',
+            status: 'now',
+            motivation: null,
+            eisenhowerQuadrant: null,
+            plannedDate: null,
+            priority: 0,
+            estimateMinutes: null,
+            progressPercent: 0,
+            scheduledDate: null
+          },
+          this.items.length
+        )
+      );
+      this.quickAddTitle = '';
+      await this.refreshTasks();
+      toast.success('Task added');
+    } catch (cause) {
+      toast.error(cause instanceof Error ? cause.message : 'Unable to add task');
+    }
+  }
+
+  /**
+  - @author arefin
+  - @description Updates an inline task metadata field such as estimate, progress, or status
+  */
+  async updateInlineField(taskId: string, changes: Record<string, unknown>): Promise<void> {
+    try {
+      await tasksApiService.update(taskId, changes);
+      await this.refreshTasks();
+    } catch (cause) {
+      toast.error(cause instanceof Error ? cause.message : 'Unable to update task');
     }
   }
 

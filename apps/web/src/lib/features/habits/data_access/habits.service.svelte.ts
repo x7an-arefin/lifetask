@@ -14,6 +14,7 @@ export class HabitsService {
   groups = $state<HabitGroupItem[]>([]);
   wellbeing = $state<WellbeingSummary | null>(null);
   timeframe = $state('last_30_days');
+  windowOffset = $state(0);
   loading = $state(true);
   isSubmitting = $state(false);
   sheetOpen = $state(false);
@@ -49,6 +50,15 @@ export class HabitsService {
     } finally {
       this.loading = false;
     }
+  }
+
+  /**
+  - @author arefin
+  - @description Shifts the visible habit matrix date window backward or forward
+  */
+  shiftWindow(delta: number): void {
+    this.windowOffset = Math.max(0, this.windowOffset + delta);
+    this.load();
   }
 
   /**

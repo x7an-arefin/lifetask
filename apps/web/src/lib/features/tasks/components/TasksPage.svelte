@@ -34,6 +34,10 @@
 
   const workspace = getWorkspaceService();
   const service = setTasksService(new TasksService());
+  const nowMinutes = $derived.by(() => {
+    const d = new Date(workspace.currentTime);
+    return d.getHours() * 60 + d.getMinutes();
+  });
 
   onMount(() => {
     service.load();
@@ -150,6 +154,18 @@
         {/snippet}
       </EmptyState>
     {:else}
+      <form onsubmit={(event) => service.quickAddTask(event)} class="mb-5 flex items-center gap-2">
+        <Input
+          bind:value={service.quickAddTitle}
+          placeholder="Quick capture a task into Now and press Enter..."
+          class="bg-card"
+        />
+        <Button type="submit" variant="secondary" disabled={!service.quickAddTitle.trim()}>
+          <Plus class="size-4" />
+          Add
+        </Button>
+      </form>
+
       <div class="flex flex-col gap-6">
         {#each service.workflowBuckets as bucket (bucket.key)}
           {@const isLater = bucket.key === 'later'}
@@ -285,7 +301,51 @@
                             </form>
                           </div>
 
-                          <div class="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3">
+                          <div class="mb-3 flex flex-wrap items-center gap-2 border-t border-border/60 pt-3">
+                            <select
+                              value={task.status}
+                              onchange={(event) => service.updateInlineField(task.id, { status: event.currentTarget.value })}
+                              class="h-8 rounded-md border border-input bg-background px-2 text-xs font-medium text-foreground"
+                              aria-label="Task status"
+                            >
+                              <option value="now">Now</option>
+                              <option value="later">Later</option>
+                              <option value="next">Next</option>
+                              <option value="started">Started</option>
+                              <option value="waiting">Waiting</option>
+                            </select>
+
+                            <select
+                              value={task.estimateMinutes ?? ''}
+                              onchange={(event) => {
+                                const val = event.currentTarget.value;
+                                service.updateInlineField(task.id, { estimateMinutes: val ? Number(val) : null });
+                              }}
+                              class="h-8 rounded-md border border-input bg-background px-2 text-xs font-medium text-foreground"
+                              aria-label="Time estimate"
+                            >
+                              <option value="">No estimate</option>
+                              <option value="10">10 min</option>
+                              <option value="25">25 min</option>
+                              <option value="45">45 min</option>
+                              <option value="60">60 min</option>
+                            </select>
+
+                            <select
+                              value={task.progressPercent}
+                              onchange={(event) => service.updateInlineField(task.id, { progressPercent: Number(event.currentTarget.value) })}
+                              class="h-8 rounded-md border border-input bg-background px-2 text-xs font-medium text-foreground"
+                              aria-label="Task progress"
+                            >
+                              <option value={0}>No progress</option>
+                              <option value={20}>20% done</option>
+                              <option value={50}>50% done</option>
+                              <option value={80}>80% done</option>
+                              <option value={100}>100% done</option>
+                            </select>
+                          </div>
+
+                          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
                             <div class="flex flex-wrap items-center gap-1.5">
                               <Button size="sm" variant="secondary" onclick={() => workspace.startFocus(task.id, task.estimateMinutes ?? 25)}>
                                 <Timer class="size-3.5" />
@@ -347,6 +407,11 @@
                 No time blocks scheduled yet. Click "Time Block" on any task to plan your day.
               </p>
             {:else}
+              <div class="flex items-center gap-2 text-[11px] font-medium text-destructive">
+                <span class="size-2 rounded-full bg-destructive"></span>
+                <span>Now: {formatMinutesToClock(nowMinutes)}</span>
+                <span class="h-px flex-1 bg-destructive/40"></span>
+              </div>
               <div class="flex flex-col gap-2">
                 {#each service.dayPlan.events as evt (evt.id)}
                   <div class="flex items-center justify-between rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs">

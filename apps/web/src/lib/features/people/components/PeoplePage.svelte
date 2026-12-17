@@ -55,34 +55,44 @@
   </EmptyState>
 {:else}
   <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
-    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:col-span-7 lg:self-start">
-      {#each service.items as person (person.id)}
-        {@const swatch = getSwatchClasses(person.avatarColor)}
-        {@const active = service.selectedContact?.id === person.id}
-        <button
-          type="button"
-          onclick={() => service.selectContact(person.id)}
-          class="flex items-center gap-3.5 rounded-xl border p-4 text-left transition-colors {active
-            ? 'border-primary bg-primary/10'
-            : 'border-border bg-card hover:bg-accent/40'}"
-        >
-          <div class="flex size-11 shrink-0 items-center justify-center rounded-full border text-base font-bold {swatch.bgClass} {swatch.borderClass} {swatch.textClass}">
-            {person.firstName.charAt(0).toUpperCase()}
+    <div class="flex flex-col gap-5 lg:col-span-7">
+      {#each service.groupedCategories as group (group.key)}
+        <section class="flex flex-col gap-2.5">
+          <div class="flex items-center gap-2">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{group.label}</h3>
+            <Badge variant="outline">{group.contacts.length}</Badge>
           </div>
-          <div class="min-w-0 flex-1">
-            <div class="flex items-center justify-between gap-2">
-              <p class="font-reflection truncate text-lg text-foreground">
-                {person.firstName} {person.lastName}
-              </p>
-              {#if person.isOverdue}
-                <Badge variant="destructive">{person.overdueDays}D AGO</Badge>
-              {/if}
-            </div>
-            <p class="text-xs text-muted-foreground">
-              {person.category} · {person.reconnectCadence || 'No cadence'}
-            </p>
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {#each group.contacts as person (person.id)}
+              {@const swatch = getSwatchClasses(person.avatarColor)}
+              {@const active = service.selectedContact?.id === person.id}
+              <button
+                type="button"
+                onclick={() => service.selectContact(person.id)}
+                class="flex items-center gap-3.5 rounded-xl border p-4 text-left transition-colors {active
+                  ? 'border-primary bg-primary/10'
+                  : 'border-border bg-card hover:bg-accent/40'}"
+              >
+                <div class="flex size-11 shrink-0 items-center justify-center rounded-xl border text-base font-bold {swatch.bgClass} {swatch.borderClass} {swatch.textClass}">
+                  {person.firstName.charAt(0).toUpperCase()}
+                </div>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <p class="font-reflection truncate text-lg text-foreground">
+                      {person.firstName} {person.lastName}
+                    </p>
+                    {#if person.isOverdue}
+                      <Badge variant="destructive">{person.overdueDays}D AGO</Badge>
+                    {/if}
+                  </div>
+                  <p class="text-xs text-muted-foreground">
+                    {person.reconnectCadence || 'No cadence'}
+                  </p>
+                </div>
+              </button>
+            {/each}
           </div>
-        </button>
+        </section>
       {/each}
     </div>
 
@@ -113,15 +123,26 @@
             </div>
           </Card.Header>
           <Card.Content class="flex flex-col gap-5 pt-5">
-            <div class="flex items-center justify-between rounded-xl border border-border bg-muted/40 p-3.5">
-              <div>
-                <p class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">We Last Connected</p>
-                <p class="mt-0.5 text-sm font-medium text-foreground">{formatDaysAgo(person.lastConnectedAt)}</p>
+            <div class="flex flex-col gap-3 rounded-xl border border-border bg-muted/40 p-3.5">
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <p class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">We Last Connected</p>
+                  <p class="mt-0.5 text-sm font-medium text-foreground">{formatDaysAgo(person.lastConnectedAt)}</p>
+                </div>
+                <Button size="sm" onclick={() => service.reconnectToday(person.id)}>
+                  <RefreshCw class="size-3.5" />
+                  Reconnect Today
+                </Button>
               </div>
-              <Button size="sm" onclick={() => service.reconnectToday(person.id)}>
-                <RefreshCw class="size-3.5" />
-                Reconnect Today
-              </Button>
+              {#if person.nextReconnectAt}
+                <div class="border-t border-border/60 pt-2.5 text-xs">
+                  <span class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Reconnect Around: </span>
+                  <span class={person.isOverdue ? 'font-semibold text-destructive' : 'font-medium text-foreground'}>
+                    {formatShortDate(new Date(person.nextReconnectAt).toISOString().slice(0, 10))}
+                    {person.isOverdue ? ` (${person.overdueDays} days overdue)` : ''}
+                  </span>
+                </div>
+              {/if}
             </div>
 
             {#if person.birthday}

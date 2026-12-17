@@ -46,6 +46,7 @@ for (const vp of VIEWPORTS) {
 
       await page.goto('/areas');
       await expect(page.getByRole('heading', { name: 'Areas of Life' })).toBeVisible();
+      await expect(page.getByText('Work & Engineering')).toBeVisible();
       await snap('05-areas');
 
       await page.getByRole('button', { name: 'New Area' }).click();
@@ -55,6 +56,7 @@ for (const vp of VIEWPORTS) {
 
       await page.goto('/goals');
       await expect(page.getByRole('heading', { name: 'Goals' })).toBeVisible();
+      await expect(page.getByText('Be more social')).toBeVisible();
       await snap('07-goals');
 
       await page.getByRole('button', { name: 'New Goal' }).click();
@@ -77,6 +79,7 @@ for (const vp of VIEWPORTS) {
 
       await page.goto('/habits');
       await expect(page.getByRole('heading', { name: 'Habits & Mood' })).toBeVisible();
+      await expect(page.getByText('Wake up early')).toBeVisible();
       await snap('12-habits');
 
       await page.getByRole('button', { name: 'New Habit' }).click();
@@ -90,6 +93,8 @@ for (const vp of VIEWPORTS) {
 
       await page.goto('/notes');
       await expect(page.getByRole('heading', { name: 'Notes', exact: true })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Q4 Architecture Notes' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Finalize sync schema', exact: true })).toBeVisible();
       await snap('15-notes');
 
       await page.getByRole('button', { name: 'New Note' }).click();
@@ -103,6 +108,8 @@ for (const vp of VIEWPORTS) {
 
       await page.goto('/journal');
       await expect(page.getByRole('heading', { name: 'Journal', exact: true })).toBeVisible();
+      await expect(page.getByText('Steady momentum')).toBeVisible();
+      await expect(page.getByText('Browse Archive')).toBeVisible();
       await snap('18-journal');
 
       await page.getByRole('button', { name: 'New Entry' }).click();
@@ -120,6 +127,7 @@ for (const vp of VIEWPORTS) {
 
       await page.goto('/people');
       await expect(page.getByRole('heading', { name: 'People & Relationships' })).toBeVisible();
+      await expect(page.getByText('Reconnect Around:')).toBeVisible();
       await snap('22-people');
 
       await page.getByRole('button', { name: 'Add Person' }).click();
@@ -129,6 +137,7 @@ for (const vp of VIEWPORTS) {
 
       await page.goto('/integrations');
       await expect(page.getByRole('heading', { name: 'Integrations & Portability' })).toBeVisible();
+      await expect(page.getByText('Zapier Gmail Sync')).toBeVisible();
       await snap('24-integrations');
 
       await page.getByRole('button', { name: 'Create Access Token' }).click();
@@ -138,6 +147,7 @@ for (const vp of VIEWPORTS) {
 
       await page.goto('/settings');
       await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
+      await expect(page.getByText('Workspace Preferences')).toBeVisible();
       await snap('26-settings');
 
       await page.getByRole('button', { name: 'Log daily mood (M)' }).or(page.locator('button[title="Log daily mood (M)"]')).click();

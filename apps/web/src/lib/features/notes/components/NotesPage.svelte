@@ -7,6 +7,8 @@
   import Pencil from '@lucide/svelte/icons/pencil';
   import Trash2 from '@lucide/svelte/icons/trash-2';
   import Search from '@lucide/svelte/icons/search';
+  import Link2 from '@lucide/svelte/icons/link-2';
+  import Check from '@lucide/svelte/icons/check';
   import * as Card from '@shared/ui/card';
   import { Button } from '@shared/ui/button';
   import { Badge } from '@shared/ui/badge';
@@ -116,6 +118,9 @@
                 <Button size="sm" variant="ghost" onclick={() => service.togglePin(note)} title="Pin note">
                   <Pin class="size-4 {note.isPinned ? 'text-primary' : ''}" />
                 </Button>
+                <Button size="sm" variant="ghost" onclick={() => service.copyDeepLink(note.id)} title="Copy deep link">
+                  <Link2 class="size-4" />
+                </Button>
                 <Button size="sm" variant="ghost" onclick={() => service.sharePublic(note.id)} title="Share public link">
                   <Share2 class="size-4" />
                 </Button>
@@ -129,9 +134,44 @@
             </div>
           </Card.Header>
           <Card.Content class="pt-6">
-            <div class="whitespace-pre-wrap text-sm leading-relaxed text-foreground">
-              {note.content || 'No content yet. Click Edit to write.'}
-            </div>
+            {#if !note.content}
+              <p class="text-sm text-muted-foreground">No content yet. Click Edit to write.</p>
+            {:else}
+              <div class="flex flex-col gap-1.5 text-sm leading-relaxed text-foreground">
+                {#each note.content.split('\n') as line, idx}
+                  {#if /^\s*-\s+\[\s\]\s+/.test(line) || /^\s*-\s+\[[xX]\]\s+/.test(line)}
+                    {@const checked = /^\s*-\s+\[[xX]\]\s+/.test(line)}
+                    {@const label = line.replace(/^\s*-\s+\[[ xX]\]\s+/, '')}
+                    <button
+                      type="button"
+                      onclick={() => service.toggleChecklistLine(note, idx)}
+                      class="flex items-center gap-2.5 rounded-lg px-2 py-1 text-left transition-colors hover:bg-accent/50"
+                    >
+                      <span
+                        class="flex size-4 shrink-0 items-center justify-center rounded border {checked
+                          ? 'border-primary bg-primary text-primary-foreground'
+                          : 'border-input bg-background'}"
+                      >
+                        {#if checked}
+                          <Check class="size-3" />
+                        {/if}
+                      </span>
+                      <span class={checked ? 'line-through text-muted-foreground' : 'text-foreground'}>
+                        {label}
+                      </span>
+                    </button>
+                  {:else if line.startsWith('# ')}
+                    <h3 class="mt-2 text-lg font-semibold text-foreground">{line.slice(2)}</h3>
+                  {:else if line.startsWith('## ')}
+                    <h4 class="mt-2 text-base font-semibold text-foreground">{line.slice(3)}</h4>
+                  {:else if line.trim() === ''}
+                    <div class="h-2"></div>
+                  {:else}
+                    <p class="text-foreground/90">{line}</p>
+                  {/if}
+                {/each}
+              </div>
+            {/if}
           </Card.Content>
         </Card.Root>
       {/if}

@@ -31,8 +31,63 @@ export class JournalService {
   formMemoryExcerpt = $state('');
   newTemplateName = $state('');
   newTemplatePrompt = $state('');
+  selectedMonth = $state(todayIsoDate().slice(0, 7));
+  filterMode = $state<'all' | 'month' | 'memories'>('all');
 
-  groupedMonths = $derived(journalTransformService.groupByMonth(this.entries));
+  entryDatesSet = $derived(new Set(this.entries.map((entry) => entry.entryDate)));
+
+  filteredEntries = $derived.by(() => {
+    if (this.filterMode === 'month') {
+      return this.entries.filter((entry) => entry.yearMonth === this.selectedMonth);
+    }
+    if (this.filterMode === 'memories') {
+      return this.entries.filter((entry) => entry.isHappyMemory);
+    }
+    return this.entries;
+  });
+
+  groupedMonths = $derived(journalTransformService.groupByMonth(this.filteredEntries));
+
+  calendarCells = $derived.by(() => {
+    const [yearStr, monthStr] = this.selectedMonth.split('-');
+    const year = Number(yearStr);
+    const month = Number(monthStr);
+    const firstDay = new Date(year, month - 1, 1);
+    const daysInMonth = new Date(year, month, 0).getDate();
+    const startOffset = (firstDay.getDay() + 6) % 7;
+    const cells: Array<{ day: number | null; isoDate: string | null }> = [];
+    for (let i = 0; i < startOffset; i += 1) {
+      cells.push({ day: null, isoDate: null });
+    }
+    for (let d = 1; d <= daysInMonth; d += 1) {
+      const isoDate = `${yearStr}-${monthStr}-${String(d).padStart(2, '0')}`;
+      cells.push({ day: d, isoDate });
+    }
+    return cells;
+  });
+
+  /**
+  - @author arefin
+  - @description Shifts the mini-calendar month backward or forward
+  */
+  shiftMonth(delta: number): void {
+    const [yearStr, monthStr] = this.selectedMonth.split('-');
+    const next = new Date(Number(yearStr), Number(monthStr) - 1 + delta, 1);
+    this.selectedMonth = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`;
+  }
+
+  /**
+  - @author arefin
+  - @description Opens an existing entry for a calendar date or starts a new one for that day
+  */
+  openForDate(isoDate: string): void {
+    const existing = this.entries.find((entry) => entry.entryDate === isoDate);
+    if (existing) {
+      this.openEdit(existing);
+    } else {
+      this.openCreate(isoDate);
+    }
+  }
 
   /**
   - @author arefin
