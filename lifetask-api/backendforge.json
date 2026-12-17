@@ -1,0 +1,3489 @@
+{
+  "schemaVersion": 1,
+  "generator": "backendforge",
+  "template": {
+    "id": "honestjs-hono-rest",
+    "version": "1.3.0",
+    "digest": "a1a250766409836a19712298c5e9cfb873227552496e8c97da9ca5b1accf1ff8"
+  },
+  "project": {
+    "name": "lifetask-api",
+    "description": "LifeTask privacy-first REST API for tasks, time blocking, habits, mood analytics, encrypted notes, journaling, personal CRM, sync and integrations",
+    "runtime": "node"
+  },
+  "providers": {
+    "database": "sqlite",
+    "auth": "better-auth",
+    "email": "console",
+    "storage": "local",
+    "monitoring": "none"
+  },
+  "features": [
+    {
+      "name": "areas",
+      "singular": "area",
+      "fields": [
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 500,
+          "description": "Area title in plaintext or client E2EE ciphertext"
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "required": false,
+          "unique": false,
+          "description": "Optional area description or ciphertext"
+        },
+        {
+          "name": "icon",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 64,
+          "description": "Built-in vector icon identifier"
+        },
+        {
+          "name": "color",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 32,
+          "description": "Palette swatch: blue, cyan, green, lime, yellow, amber, orange, coral, pink, purple"
+        },
+        {
+          "name": "workflow",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 32,
+          "description": "now_later, kanban, priority_list, plan_your_days, must_should_want, or eisenhower_matrix"
+        },
+        {
+          "name": "defaultSection",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 32,
+          "description": "Default section bucket for newly created tasks in this area"
+        },
+        {
+          "name": "wipLimit",
+          "type": "integer",
+          "required": false,
+          "unique": false,
+          "min": 0,
+          "max": 500,
+          "description": "Optional area-level WIP limit override"
+        },
+        {
+          "name": "showBadgeCount",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "Show active task count badge on the area sidebar item"
+        },
+        {
+          "name": "isInbox",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "Marks this area as the default inbox triage area"
+        },
+        {
+          "name": "isArchived",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "Whether the area is archived"
+        },
+        {
+          "name": "sortOrder",
+          "type": "integer",
+          "required": true,
+          "unique": false,
+          "min": 0,
+          "description": "Display order in the left sidebar"
+        },
+        {
+          "name": "isEncrypted",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "Whether human-readable fields carry client-side E2EE ciphertext"
+        },
+        {
+          "name": "encryptionNonce",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 64,
+          "description": "Base64 NaCl nonce when isEncrypted is true"
+        }
+      ],
+      "access": "private",
+      "enableSearch": {
+        "searchFields": [
+          "name",
+          "description"
+        ],
+        "facetFields": [
+          "workflow",
+          "color"
+        ],
+        "sortFields": [
+          "sortOrder",
+          "name",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "notifyOnCreate": false,
+      "migrations": [
+        "migrations/sqlite/0100_areas.sql",
+        "migrations/cockroachdb/0100_areas.sql",
+        "migrations/tidb/0100_areas.sql"
+      ]
+    },
+    {
+      "name": "goals",
+      "singular": "goal",
+      "fields": [
+        {
+          "name": "areaId",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 36,
+          "description": "Owning Area of Life UUID"
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 500,
+          "description": "Goal title in plaintext or ciphertext"
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "required": false,
+          "unique": false,
+          "description": "Rich Markdown breakdown or ciphertext"
+        },
+        {
+          "name": "icon",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 64,
+          "description": "Vector icon identifier from built-in library"
+        },
+        {
+          "name": "color",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 32,
+          "description": "Optional swatch override"
+        },
+        {
+          "name": "dueDate",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 32,
+          "description": "Optional target milestone date in YYYY-MM-DD format"
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 32,
+          "description": "active, completed, or archived"
+        },
+        {
+          "name": "completedAt",
+          "type": "integer",
+          "required": false,
+          "unique": false,
+          "min": 0,
+          "description": "Completion timestamp in epoch milliseconds"
+        },
+        {
+          "name": "sortOrder",
+          "type": "integer",
+          "required": true,
+          "unique": false,
+          "min": 0,
+          "description": "Display order within the area"
+        },
+        {
+          "name": "isEncrypted",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "Whether human-readable fields are E2EE ciphertext"
+        },
+        {
+          "name": "encryptionNonce",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 64,
+          "description": "Base64 NaCl nonce when encrypted"
+        }
+      ],
+      "access": "private",
+      "enableSearch": {
+        "searchFields": [
+          "title",
+          "description"
+        ],
+        "facetFields": [
+          "areaId",
+          "status"
+        ],
+        "sortFields": [
+          "sortOrder",
+          "dueDate",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "notifyOnCreate": false,
+      "migrations": [
+        "migrations/sqlite/0101_goals.sql",
+        "migrations/cockroachdb/0101_goals.sql",
+        "migrations/tidb/0101_goals.sql"
+      ]
+    },
+    {
+      "name": "tasks",
+      "singular": "task",
+      "fields": [
+        {
+          "name": "areaId",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 36,
+          "description": "Owning Area of Life UUID"
+        },
+        {
+          "name": "goalId",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 36,
+          "description": "Optional Goal UUID"
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 1000,
+          "description": "Task title in plaintext or E2EE ciphertext"
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "required": false,
+          "unique": false,
+          "maxLength": 50000,
+          "description": "Rich Markdown body or E2EE ciphertext"
+        },
+        {
+          "name": "extractedLinksJson",
+          "type": "text",
+          "required": false,
+          "unique": false,
+          "description": "JSON array of extracted URLs or ciphertext"
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 32,
+          "description": "now, later, next, started, waiting, or completed"
+        },
+        {
+          "name": "motivation",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 32,
+          "description": "Must/Should/Want tier: must, should, or want"
+        },
+        {
+          "name": "eisenhowerQuadrant",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 32,
+          "description": "do_now, delegate, do_later, or avoid"
+        },
+        {
+          "name": "isImportant",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "Preserved importance flag across workflow switches"
+        },
+        {
+          "name": "isUrgent",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "Preserved urgency flag across workflow switches"
+        },
+        {
+          "name": "plannedDate",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 32,
+          "description": "Plan Your Days bucket date in YYYY-MM-DD format"
+        },
+        {
+          "name": "priority",
+          "type": "integer",
+          "required": true,
+          "unique": false,
+          "min": -100,
+          "max": 100,
+          "description": "User priority rank used by Age plus Priority sorting"
+        },
+        {
+          "name": "agedFromAt",
+          "type": "integer",
+          "required": true,
+          "unique": false,
+          "min": 0,
+          "description": "Epoch ms baseline for task age, reset when deferred task surfaces"
+        },
+        {
+          "name": "estimateMinutes",
+          "type": "integer",
+          "required": false,
+          "unique": false,
+          "min": 1,
+          "max": 10080,
+          "description": "Estimated duration in minutes"
+        },
+        {
+          "name": "progressPercent",
+          "type": "integer",
+          "required": true,
+          "unique": false,
+          "min": 0,
+          "max": 100,
+          "description": "Partial completion percentage from 0 to 100"
+        },
+        {
+          "name": "scheduledDate",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 32,
+          "description": "Deferred future reminder date in YYYY-MM-DD format"
+        },
+        {
+          "name": "surfacedAt",
+          "type": "integer",
+          "required": false,
+          "unique": false,
+          "min": 0,
+          "description": "Epoch ms when deferred task surfaced into just came up triage"
+        },
+        {
+          "name": "justCameUp",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "True when deferred task reached its date and awaits placement"
+        },
+        {
+          "name": "isPinned",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "Pinned tasks stay anchored at the top of active lists"
+        },
+        {
+          "name": "isCompleted",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "Completion flag for logbook filtering"
+        },
+        {
+          "name": "completedAt",
+          "type": "integer",
+          "required": false,
+          "unique": false,
+          "min": 0,
+          "description": "Completion timestamp in epoch milliseconds"
+        },
+        {
+          "name": "recurrenceRule",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 200,
+          "description": "Optional recurrence rule string"
+        },
+        {
+          "name": "source",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 64,
+          "description": "Origin such as manual, email, zapier, shortcuts, bookmarklet, or api"
+        },
+        {
+          "name": "sourceId",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 255,
+          "description": "External identifier for deduplicated ingest"
+        },
+        {
+          "name": "sortOrder",
+          "type": "integer",
+          "required": true,
+          "unique": false,
+          "min": 0,
+          "description": "Manual tie-breaker order"
+        },
+        {
+          "name": "isEncrypted",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "Whether content fields are E2EE ciphertext"
+        },
+        {
+          "name": "encryptionNonce",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 64,
+          "description": "Base64 NaCl nonce when encrypted"
+        }
+      ],
+      "access": "private",
+      "enableSearch": {
+        "searchFields": [
+          "title",
+          "description",
+          "sourceId"
+        ],
+        "facetFields": [
+          "areaId",
+          "goalId",
+          "status",
+          "motivation",
+          "eisenhowerQuadrant",
+          "plannedDate",
+          "scheduledDate",
+          "source"
+        ],
+        "sortFields": [
+          "priority",
+          "agedFromAt",
+          "estimateMinutes",
+          "progressPercent",
+          "completedAt",
+          "plannedDate",
+          "scheduledDate",
+          "sortOrder",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "notifyOnCreate": false,
+      "migrations": [
+        "migrations/sqlite/0102_tasks.sql",
+        "migrations/cockroachdb/0102_tasks.sql",
+        "migrations/tidb/0102_tasks.sql"
+      ]
+    },
+    {
+      "name": "task-subtasks",
+      "singular": "task-subtask",
+      "fields": [
+        {
+          "name": "taskId",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 36,
+          "description": "Parent Task UUID"
+        },
+        {
+          "name": "parentSubtaskId",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 36,
+          "description": "Optional parent subtask UUID for multi-level nesting"
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 1000,
+          "description": "Subtask checklist text or ciphertext"
+        },
+        {
+          "name": "isCompleted",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "Whether the subtask is checked off"
+        },
+        {
+          "name": "completedAt",
+          "type": "integer",
+          "required": false,
+          "unique": false,
+          "min": 0,
+          "description": "Completion timestamp in epoch ms"
+        },
+        {
+          "name": "sortOrder",
+          "type": "integer",
+          "required": true,
+          "unique": false,
+          "min": 0,
+          "description": "Order within the parent task or subtask"
+        },
+        {
+          "name": "isEncrypted",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "Whether title is E2EE ciphertext"
+        },
+        {
+          "name": "encryptionNonce",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 64,
+          "description": "Base64 NaCl nonce when encrypted"
+        }
+      ],
+      "access": "private",
+      "enableSearch": {
+        "searchFields": [
+          "title"
+        ],
+        "facetFields": [
+          "taskId",
+          "parentSubtaskId"
+        ],
+        "sortFields": [
+          "sortOrder",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "notifyOnCreate": false,
+      "migrations": [
+        "migrations/sqlite/0103_task_subtasks.sql",
+        "migrations/cockroachdb/0103_task_subtasks.sql",
+        "migrations/tidb/0103_task_subtasks.sql"
+      ]
+    },
+    {
+      "name": "focus-sessions",
+      "singular": "focus-session",
+      "fields": [
+        {
+          "name": "taskId",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 36,
+          "description": "Target Task UUID"
+        },
+        {
+          "name": "areaId",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 36,
+          "description": "Area UUID for reporting"
+        },
+        {
+          "name": "durationMinutes",
+          "type": "integer",
+          "required": true,
+          "unique": false,
+          "min": 1,
+          "max": 240,
+          "description": "Planned focus burst length in minutes"
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 32,
+          "description": "running, paused, completed, or cancelled"
+        },
+        {
+          "name": "startedAt",
+          "type": "integer",
+          "required": true,
+          "unique": false,
+          "min": 0,
+          "description": "Session start timestamp in epoch ms"
+        },
+        {
+          "name": "endsAt",
+          "type": "integer",
+          "required": true,
+          "unique": false,
+          "min": 0,
+          "description": "Expected end timestamp in epoch ms for live cross-device sync"
+        },
+        {
+          "name": "pausedRemainingMs",
+          "type": "integer",
+          "required": false,
+          "unique": false,
+          "min": 0,
+          "description": "Remaining milliseconds captured when paused"
+        },
+        {
+          "name": "endedAt",
+          "type": "integer",
+          "required": false,
+          "unique": false,
+          "min": 0,
+          "description": "Actual end timestamp when completed or cancelled"
+        },
+        {
+          "name": "deviceLabel",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 120,
+          "description": "Optional label of the device that started the timer"
+        },
+        {
+          "name": "bellEnabled",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "Whether to play an audio bell upon completion"
+        }
+      ],
+      "access": "private",
+      "enableSearch": {
+        "searchFields": [
+          "deviceLabel"
+        ],
+        "facetFields": [
+          "taskId",
+          "areaId",
+          "status"
+        ],
+        "sortFields": [
+          "startedAt",
+          "endsAt",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "notifyOnCreate": false,
+      "migrations": [
+        "migrations/sqlite/0104_focus_sessions.sql",
+        "migrations/cockroachdb/0104_focus_sessions.sql",
+        "migrations/tidb/0104_focus_sessions.sql"
+      ]
+    },
+    {
+      "name": "calendar-connections",
+      "singular": "calendar-connection",
+      "fields": [
+        {
+          "name": "provider",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 32,
+          "description": "caldav, ics, google, outlook, icloud, proton, fastmail, or facebook"
+        },
+        {
+          "name": "displayName",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 255,
+          "description": "Calendar label in plaintext or ciphertext"
+        },
+        {
+          "name": "encryptedCredentials",
+          "type": "text",
+          "required": false,
+          "unique": false,
+          "description": "Client-side E2EE OAuth token, CalDAV secret, or feed URL"
+        },
+        {
+          "name": "calendarUrl",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 1000,
+          "description": "Published ICS or CalDAV endpoint URL"
+        },
+        {
+          "name": "color",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 32,
+          "description": "Timeline display color swatch"
+        },
+        {
+          "name": "syncMode",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 32,
+          "description": "client_direct, native_sdk, or server_relay"
+        },
+        {
+          "name": "readOnly",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "Always true for read-only external calendar architecture"
+        },
+        {
+          "name": "isEnabled",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "Whether events from this calendar are displayed"
+        },
+        {
+          "name": "lastSyncedAt",
+          "type": "integer",
+          "required": false,
+          "unique": false,
+          "min": 0,
+          "description": "Last sync timestamp in epoch ms"
+        },
+        {
+          "name": "isEncrypted",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "Whether credentials and labels are E2EE ciphertext"
+        },
+        {
+          "name": "encryptionNonce",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 64,
+          "description": "Base64 NaCl nonce when encrypted"
+        }
+      ],
+      "access": "private",
+      "enableSearch": {
+        "searchFields": [
+          "displayName"
+        ],
+        "facetFields": [
+          "provider",
+          "syncMode",
+          "color"
+        ],
+        "sortFields": [
+          "lastSyncedAt",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "notifyOnCreate": false,
+      "migrations": [
+        "migrations/sqlite/0105_calendar_connections.sql",
+        "migrations/cockroachdb/0105_calendar_connections.sql",
+        "migrations/tidb/0105_calendar_connections.sql"
+      ]
+    },
+    {
+      "name": "calendar-events",
+      "singular": "calendar-event",
+      "fields": [
+        {
+          "name": "connectionId",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 36,
+          "description": "Calendar connection UUID"
+        },
+        {
+          "name": "externalUid",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 255,
+          "description": "External calendar event UID"
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 1000,
+          "description": "Event title or ciphertext"
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "required": false,
+          "unique": false,
+          "description": "Event description or ciphertext"
+        },
+        {
+          "name": "location",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 500,
+          "description": "Location or ciphertext"
+        },
+        {
+          "name": "eventDate",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 32,
+          "description": "Start calendar date in YYYY-MM-DD format"
+        },
+        {
+          "name": "startAt",
+          "type": "integer",
+          "required": true,
+          "unique": false,
+          "min": 0,
+          "description": "Event start timestamp in epoch ms"
+        },
+        {
+          "name": "endAt",
+          "type": "integer",
+          "required": true,
+          "unique": false,
+          "min": 0,
+          "description": "Event end timestamp in epoch ms"
+        },
+        {
+          "name": "isAllDay",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "Whether this is an all-day event"
+        },
+        {
+          "name": "videoProvider",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 32,
+          "description": "zoom, google_meet, microsoft_teams, or other"
+        },
+        {
+          "name": "videoJoinUrl",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 1000,
+          "description": "Detected one-click video conference URL"
+        },
+        {
+          "name": "meetingNoteId",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 36,
+          "description": "Linked encrypted Note UUID spawned from this event"
+        },
+        {
+          "name": "isEncrypted",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "Whether event text fields are E2EE ciphertext"
+        },
+        {
+          "name": "encryptionNonce",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 64,
+          "description": "Base64 NaCl nonce when encrypted"
+        }
+      ],
+      "access": "private",
+      "enableSearch": {
+        "searchFields": [
+          "title",
+          "description",
+          "externalUid"
+        ],
+        "facetFields": [
+          "connectionId",
+          "eventDate",
+          "videoProvider"
+        ],
+        "sortFields": [
+          "startAt",
+          "endAt",
+          "eventDate",
+          "createdAt"
+        ]
+      },
+      "notifyOnCreate": false,
+      "migrations": [
+        "migrations/sqlite/0106_calendar_events.sql",
+        "migrations/cockroachdb/0106_calendar_events.sql",
+        "migrations/tidb/0106_calendar_events.sql"
+      ]
+    },
+    {
+      "name": "time-blocks",
+      "singular": "time-block",
+      "fields": [
+        {
+          "name": "itemType",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 32,
+          "description": "task, habit, or custom"
+        },
+        {
+          "name": "itemId",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 36,
+          "description": "Referenced Task UUID or Habit UUID"
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 500,
+          "description": "Optional label override or custom block title"
+        },
+        {
+          "name": "blockDate",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 32,
+          "description": "Scheduled calendar date in YYYY-MM-DD format"
+        },
+        {
+          "name": "startMinute",
+          "type": "integer",
+          "required": true,
+          "unique": false,
+          "min": 0,
+          "max": 1439,
+          "description": "Minutes since midnight"
+        },
+        {
+          "name": "durationMinutes",
+          "type": "integer",
+          "required": true,
+          "unique": false,
+          "min": 5,
+          "max": 1440,
+          "description": "Block duration in minutes"
+        },
+        {
+          "name": "color",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 32,
+          "description": "Palette swatch color"
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 32,
+          "description": "scheduled, completed, or skipped"
+        },
+        {
+          "name": "isEncrypted",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "Whether title is E2EE ciphertext"
+        },
+        {
+          "name": "encryptionNonce",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 64,
+          "description": "Base64 NaCl nonce when encrypted"
+        }
+      ],
+      "access": "private",
+      "enableSearch": {
+        "searchFields": [
+          "title"
+        ],
+        "facetFields": [
+          "blockDate",
+          "itemType",
+          "itemId",
+          "status"
+        ],
+        "sortFields": [
+          "blockDate",
+          "startMinute",
+          "durationMinutes",
+          "createdAt"
+        ]
+      },
+      "notifyOnCreate": false,
+      "migrations": [
+        "migrations/sqlite/0107_time_blocks.sql",
+        "migrations/cockroachdb/0107_time_blocks.sql",
+        "migrations/tidb/0107_time_blocks.sql"
+      ]
+    },
+    {
+      "name": "quick-notes",
+      "singular": "quick-note",
+      "fields": [
+        {
+          "name": "content",
+          "type": "text",
+          "required": true,
+          "unique": false,
+          "maxLength": 100000,
+          "description": "Persistent Markdown scratchpad text or E2EE ciphertext"
+        },
+        {
+          "name": "lastPromotedTarget",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 32,
+          "description": "note or journal when promoted"
+        },
+        {
+          "name": "lastPromotedId",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 36,
+          "description": "UUID of the created Note or Journal entry"
+        },
+        {
+          "name": "lastPromotedAt",
+          "type": "integer",
+          "required": false,
+          "unique": false,
+          "min": 0,
+          "description": "Epoch ms of last promotion"
+        },
+        {
+          "name": "revision",
+          "type": "integer",
+          "required": true,
+          "unique": false,
+          "min": 1,
+          "description": "Monotonic scratchpad revision for live sync"
+        },
+        {
+          "name": "isEncrypted",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "Whether content is E2EE ciphertext"
+        },
+        {
+          "name": "encryptionNonce",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 64,
+          "description": "Base64 NaCl nonce when encrypted"
+        }
+      ],
+      "access": "private",
+      "notifyOnCreate": false,
+      "migrations": [
+        "migrations/sqlite/0108_quick_notes.sql",
+        "migrations/cockroachdb/0108_quick_notes.sql",
+        "migrations/tidb/0108_quick_notes.sql"
+      ]
+    },
+    {
+      "name": "habit-groups",
+      "singular": "habit-group",
+      "fields": [
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 255,
+          "description": "Routine group heading such as Healthy Lifestyle or Evening Routine"
+        },
+        {
+          "name": "color",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 32,
+          "description": "Optional swatch color"
+        },
+        {
+          "name": "isCollapsed",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "Whether the group is collapsed in the habit matrix"
+        },
+        {
+          "name": "sortOrder",
+          "type": "integer",
+          "required": true,
+          "unique": false,
+          "min": 0,
+          "description": "Display order of the group"
+        },
+        {
+          "name": "isEncrypted",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "Whether name is E2EE ciphertext"
+        },
+        {
+          "name": "encryptionNonce",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 64,
+          "description": "Base64 NaCl nonce when encrypted"
+        }
+      ],
+      "access": "private",
+      "enableSearch": {
+        "searchFields": [
+          "name"
+        ],
+        "facetFields": [
+          "color"
+        ],
+        "sortFields": [
+          "sortOrder",
+          "name",
+          "createdAt"
+        ]
+      },
+      "notifyOnCreate": false,
+      "migrations": [
+        "migrations/sqlite/0109_habit_groups.sql",
+        "migrations/cockroachdb/0109_habit_groups.sql",
+        "migrations/tidb/0109_habit_groups.sql"
+      ]
+    },
+    {
+      "name": "habits",
+      "singular": "habit",
+      "fields": [
+        {
+          "name": "groupId",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 36,
+          "description": "Optional Habit Group UUID; null renders under OTHER"
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 500,
+          "description": "Habit name in plaintext or ciphertext"
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "required": false,
+          "unique": false,
+          "description": "Optional habit notes or ciphertext"
+        },
+        {
+          "name": "color",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 32,
+          "description": "10-swatch personalization color"
+        },
+        {
+          "name": "period",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 32,
+          "description": "day for daily habits or week for weekly flexible habits"
+        },
+        {
+          "name": "trackingMode",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 32,
+          "description": "once for binary check-off or many_times for counter tracking"
+        },
+        {
+          "name": "targetCount",
+          "type": "integer",
+          "required": true,
+          "unique": false,
+          "min": 1,
+          "max": 1000,
+          "description": "Target completions per period"
+        },
+        {
+          "name": "polarity",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 32,
+          "description": "positive habit to build or bad habit to reduce"
+        },
+        {
+          "name": "daysOfWeek",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 64,
+          "description": "Comma-separated active days: mon,tue,wed,thu,fri,sat,sun"
+        },
+        {
+          "name": "scheduledTime",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 32,
+          "description": "Optional HH:mm time for auto calendar blocking and Next Habit ordering"
+        },
+        {
+          "name": "timeNeededMinutes",
+          "type": "integer",
+          "required": false,
+          "unique": false,
+          "min": 1,
+          "max": 480,
+          "description": "Optional estimated minutes required per session"
+        },
+        {
+          "name": "reminderTimesJson",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 500,
+          "description": "JSON array of HH:mm reminder times"
+        },
+        {
+          "name": "currentStreak",
+          "type": "integer",
+          "required": true,
+          "unique": false,
+          "min": 0,
+          "description": "Current consecutive completed period streak"
+        },
+        {
+          "name": "recordStreak",
+          "type": "integer",
+          "required": true,
+          "unique": false,
+          "min": 0,
+          "description": "All-time personal best streak"
+        },
+        {
+          "name": "isArchived",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "Whether the habit is archived"
+        },
+        {
+          "name": "sortOrder",
+          "type": "integer",
+          "required": true,
+          "unique": false,
+          "min": 0,
+          "description": "Display order within the group"
+        },
+        {
+          "name": "isEncrypted",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "Whether name and description are E2EE ciphertext"
+        },
+        {
+          "name": "encryptionNonce",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 64,
+          "description": "Base64 NaCl nonce when encrypted"
+        }
+      ],
+      "access": "private",
+      "enableSearch": {
+        "searchFields": [
+          "name",
+          "description"
+        ],
+        "facetFields": [
+          "groupId",
+          "period",
+          "trackingMode",
+          "polarity",
+          "color"
+        ],
+        "sortFields": [
+          "sortOrder",
+          "currentStreak",
+          "recordStreak",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "notifyOnCreate": false,
+      "migrations": [
+        "migrations/sqlite/0110_habits.sql",
+        "migrations/cockroachdb/0110_habits.sql",
+        "migrations/tidb/0110_habits.sql"
+      ]
+    },
+    {
+      "name": "habit-logs",
+      "singular": "habit-log",
+      "fields": [
+        {
+          "name": "habitId",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 36,
+          "description": "Habit UUID"
+        },
+        {
+          "name": "logDate",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 32,
+          "description": "Calendar date in YYYY-MM-DD format"
+        },
+        {
+          "name": "weekKey",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 32,
+          "description": "ISO week key such as 2026-W51"
+        },
+        {
+          "name": "count",
+          "type": "integer",
+          "required": true,
+          "unique": false,
+          "min": 0,
+          "max": 1000,
+          "description": "Logged count for the day; 0 when skipped"
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 32,
+          "description": "completed, partial, or skipped"
+        },
+        {
+          "name": "note",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 500,
+          "description": "Optional note for this log entry"
+        },
+        {
+          "name": "source",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 32,
+          "description": "manual, bulk, calendar, next_habit, api, shortcuts, or zapier"
+        },
+        {
+          "name": "loggedAt",
+          "type": "integer",
+          "required": true,
+          "unique": false,
+          "min": 0,
+          "description": "Timestamp recorded in epoch ms"
+        }
+      ],
+      "access": "private",
+      "enableSearch": {
+        "searchFields": [
+          "logDate",
+          "weekKey",
+          "note"
+        ],
+        "facetFields": [
+          "habitId",
+          "logDate",
+          "weekKey",
+          "status",
+          "source"
+        ],
+        "sortFields": [
+          "logDate",
+          "loggedAt",
+          "count",
+          "createdAt"
+        ]
+      },
+      "notifyOnCreate": false,
+      "migrations": [
+        "migrations/sqlite/0111_habit_logs.sql",
+        "migrations/cockroachdb/0111_habit_logs.sql",
+        "migrations/tidb/0111_habit_logs.sql"
+      ]
+    },
+    {
+      "name": "emotion-presets",
+      "singular": "emotion-preset",
+      "fields": [
+        {
+          "name": "slug",
+          "type": "string",
+          "required": true,
+          "unique": true,
+          "maxLength": 64,
+          "description": "Unique stable preset identifier"
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 64,
+          "description": "Display label of the emotion"
+        },
+        {
+          "name": "category",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 32,
+          "description": "Emotion family: joy, calm, love, energy, neutral, fatigue, sadness, anxiety, anger"
+        },
+        {
+          "name": "valence",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 32,
+          "description": "positive, neutral, or negative"
+        },
+        {
+          "name": "intensity",
+          "type": "integer",
+          "required": true,
+          "unique": false,
+          "min": 1,
+          "max": 3,
+          "description": "Relative intensity from 1 mild to 3 intense"
+        },
+        {
+          "name": "emoji",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 32,
+          "description": "Optional icon or emoji glyph"
+        },
+        {
+          "name": "sortOrder",
+          "type": "integer",
+          "required": true,
+          "unique": false,
+          "min": 1,
+          "max": 200,
+          "description": "Canonical display order"
+        }
+      ],
+      "access": "public-read",
+      "lookupBy": "slug",
+      "enableSearch": {
+        "searchFields": [
+          "name",
+          "slug",
+          "category"
+        ],
+        "facetFields": [
+          "category",
+          "valence"
+        ],
+        "sortFields": [
+          "sortOrder",
+          "name",
+          "intensity"
+        ]
+      },
+      "notifyOnCreate": false,
+      "migrations": [
+        "migrations/sqlite/0112_emotion_presets.sql",
+        "migrations/cockroachdb/0112_emotion_presets.sql",
+        "migrations/tidb/0112_emotion_presets.sql"
+      ]
+    },
+    {
+      "name": "wellbeing-checkins",
+      "singular": "wellbeing-checkin",
+      "fields": [
+        {
+          "name": "checkinDate",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 32,
+          "description": "Daily snapshot date in YYYY-MM-DD format"
+        },
+        {
+          "name": "moodScore",
+          "type": "integer",
+          "required": false,
+          "unique": false,
+          "min": 1,
+          "max": 5,
+          "description": "Overall mood rating from 1 to 5"
+        },
+        {
+          "name": "energyScore",
+          "type": "integer",
+          "required": false,
+          "unique": false,
+          "min": 1,
+          "max": 5,
+          "description": "Energy level rating from 1 to 5"
+        },
+        {
+          "name": "stressScore",
+          "type": "integer",
+          "required": false,
+          "unique": false,
+          "min": 1,
+          "max": 5,
+          "description": "Overwhelm or stress rating from 1 to 5"
+        },
+        {
+          "name": "emotionsJson",
+          "type": "text",
+          "required": false,
+          "unique": false,
+          "description": "JSON array of selected emotion preset slugs or ciphertext"
+        },
+        {
+          "name": "note",
+          "type": "text",
+          "required": false,
+          "unique": false,
+          "description": "Optional brief daily reflection or ciphertext"
+        },
+        {
+          "name": "isEncrypted",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "Whether note and emotions are E2EE ciphertext"
+        },
+        {
+          "name": "encryptionNonce",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 64,
+          "description": "Base64 NaCl nonce when encrypted"
+        }
+      ],
+      "access": "private",
+      "enableSearch": {
+        "searchFields": [
+          "checkinDate",
+          "emotionsJson",
+          "note"
+        ],
+        "facetFields": [
+          "checkinDate"
+        ],
+        "sortFields": [
+          "checkinDate",
+          "moodScore",
+          "energyScore",
+          "stressScore",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "notifyOnCreate": false,
+      "migrations": [
+        "migrations/sqlite/0113_wellbeing_checkins.sql",
+        "migrations/cockroachdb/0113_wellbeing_checkins.sql",
+        "migrations/tidb/0113_wellbeing_checkins.sql"
+      ]
+    },
+    {
+      "name": "notebooks",
+      "singular": "notebook",
+      "fields": [
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 255,
+          "description": "Notebook title in plaintext or ciphertext"
+        },
+        {
+          "name": "icon",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 64,
+          "description": "Optional vector icon key"
+        },
+        {
+          "name": "color",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 32,
+          "description": "Optional swatch color"
+        },
+        {
+          "name": "sortBy",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 32,
+          "description": "Remembered sort field: updated_at, created_at, or title"
+        },
+        {
+          "name": "sortOrderDir",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 32,
+          "description": "Remembered sort direction: asc or desc"
+        },
+        {
+          "name": "isPinLocked",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "Whether local 4-digit PIN protection is enabled"
+        },
+        {
+          "name": "pinHash",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 128,
+          "description": "Optional salted hash of the local notebook PIN"
+        },
+        {
+          "name": "sortOrder",
+          "type": "integer",
+          "required": true,
+          "unique": false,
+          "min": 0,
+          "description": "Sidebar order"
+        },
+        {
+          "name": "isEncrypted",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "Whether name is E2EE ciphertext"
+        },
+        {
+          "name": "encryptionNonce",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 64,
+          "description": "Base64 NaCl nonce when encrypted"
+        }
+      ],
+      "access": "private",
+      "enableSearch": {
+        "searchFields": [
+          "name"
+        ],
+        "facetFields": [
+          "color",
+          "sortBy"
+        ],
+        "sortFields": [
+          "sortOrder",
+          "name",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "notifyOnCreate": false,
+      "migrations": [
+        "migrations/sqlite/0114_notebooks.sql",
+        "migrations/cockroachdb/0114_notebooks.sql",
+        "migrations/tidb/0114_notebooks.sql"
+      ]
+    },
+    {
+      "name": "notes",
+      "singular": "note",
+      "fields": [
+        {
+          "name": "notebookId",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 36,
+          "description": "Optional Notebook UUID; null means All notebooks uncategorized"
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 1000,
+          "description": "Note heading in plaintext or E2EE ciphertext"
+        },
+        {
+          "name": "content",
+          "type": "text",
+          "required": true,
+          "unique": false,
+          "maxLength": 100000,
+          "description": "Rich Markdown content or E2EE ciphertext"
+        },
+        {
+          "name": "tagsJson",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 2000,
+          "description": "JSON array of tag strings"
+        },
+        {
+          "name": "isPinned",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "Pinned notes stay at the top of the notebook"
+        },
+        {
+          "name": "isTemplate",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "Marks this note as a reusable template"
+        },
+        {
+          "name": "isArchived",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "Whether the note is archived"
+        },
+        {
+          "name": "calendarEventId",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 36,
+          "description": "Linked Calendar Event UUID for meeting notes"
+        },
+        {
+          "name": "source",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 64,
+          "description": "manual, quick_note, calendar_event, template, zapier, shortcuts, or api"
+        },
+        {
+          "name": "sourceId",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 255,
+          "description": "External deduplication identifier"
+        },
+        {
+          "name": "wordCount",
+          "type": "integer",
+          "required": true,
+          "unique": false,
+          "min": 0,
+          "description": "Word count metadata"
+        },
+        {
+          "name": "isEncrypted",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "Whether title and content are E2EE ciphertext"
+        },
+        {
+          "name": "encryptionNonce",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 64,
+          "description": "Base64 NaCl nonce when encrypted"
+        }
+      ],
+      "access": "private",
+      "enableSearch": {
+        "searchFields": [
+          "title",
+          "content",
+          "tagsJson",
+          "sourceId"
+        ],
+        "facetFields": [
+          "notebookId",
+          "source"
+        ],
+        "sortFields": [
+          "title",
+          "wordCount",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "notifyOnCreate": false,
+      "migrations": [
+        "migrations/sqlite/0115_notes.sql",
+        "migrations/cockroachdb/0115_notes.sql",
+        "migrations/tidb/0115_notes.sql"
+      ]
+    },
+    {
+      "name": "public-notes",
+      "singular": "public-note",
+      "fields": [
+        {
+          "name": "noteId",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 36,
+          "description": "Source private Note UUID"
+        },
+        {
+          "name": "shareSlug",
+          "type": "string",
+          "required": true,
+          "unique": true,
+          "maxLength": 96,
+          "description": "Unguessable public URL slug served by GET /shared-notes/{slug}"
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 500,
+          "description": "Published read-only unencrypted title snapshot"
+        },
+        {
+          "name": "content",
+          "type": "text",
+          "required": true,
+          "unique": false,
+          "maxLength": 100000,
+          "description": "Published read-only unencrypted Markdown snapshot"
+        },
+        {
+          "name": "isActive",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "False once revoked by the owner"
+        },
+        {
+          "name": "expiresAt",
+          "type": "integer",
+          "required": false,
+          "unique": false,
+          "min": 0,
+          "description": "Optional expiration timestamp in epoch ms"
+        },
+        {
+          "name": "viewCount",
+          "type": "integer",
+          "required": true,
+          "unique": false,
+          "min": 0,
+          "description": "Counter of public views"
+        },
+        {
+          "name": "publishedAt",
+          "type": "integer",
+          "required": true,
+          "unique": false,
+          "min": 0,
+          "description": "Publication timestamp in epoch ms"
+        }
+      ],
+      "access": "private",
+      "enableSearch": {
+        "searchFields": [
+          "title",
+          "shareSlug"
+        ],
+        "facetFields": [
+          "noteId"
+        ],
+        "sortFields": [
+          "publishedAt",
+          "viewCount",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "notifyOnCreate": false,
+      "migrations": [
+        "migrations/sqlite/0116_public_notes.sql",
+        "migrations/cockroachdb/0116_public_notes.sql",
+        "migrations/tidb/0116_public_notes.sql"
+      ]
+    },
+    {
+      "name": "journal-entries",
+      "singular": "journal-entry",
+      "fields": [
+        {
+          "name": "entryDate",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 32,
+          "description": "Journal date in YYYY-MM-DD format"
+        },
+        {
+          "name": "yearMonth",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 32,
+          "description": "Month archive key in YYYY-MM format"
+        },
+        {
+          "name": "year",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 32,
+          "description": "Year archive key in YYYY format for happy memories facets"
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 500,
+          "description": "Optional heading or ciphertext"
+        },
+        {
+          "name": "content",
+          "type": "text",
+          "required": true,
+          "unique": false,
+          "maxLength": 100000,
+          "description": "Daily reflection Markdown or E2EE ciphertext"
+        },
+        {
+          "name": "isHappyMemory",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "Highlights this entry in the Happy Memories archive"
+        },
+        {
+          "name": "happyMemoryExcerpt",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 1000,
+          "description": "Short cherished excerpt or ciphertext"
+        },
+        {
+          "name": "templateId",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 36,
+          "description": "Optional Journal Template UUID used to initialize this entry"
+        },
+        {
+          "name": "source",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 64,
+          "description": "manual, quick_note, zapier, shortcuts, or api"
+        },
+        {
+          "name": "sourceId",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 255,
+          "description": "External deduplication identifier"
+        },
+        {
+          "name": "wordCount",
+          "type": "integer",
+          "required": true,
+          "unique": false,
+          "min": 0,
+          "description": "Word count metadata"
+        },
+        {
+          "name": "isEncrypted",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "Whether text fields are E2EE ciphertext"
+        },
+        {
+          "name": "encryptionNonce",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 64,
+          "description": "Base64 NaCl nonce when encrypted"
+        }
+      ],
+      "access": "private",
+      "enableSearch": {
+        "searchFields": [
+          "title",
+          "content",
+          "happyMemoryExcerpt",
+          "entryDate"
+        ],
+        "facetFields": [
+          "entryDate",
+          "yearMonth",
+          "year",
+          "source"
+        ],
+        "sortFields": [
+          "entryDate",
+          "wordCount",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "notifyOnCreate": false,
+      "migrations": [
+        "migrations/sqlite/0117_journal_entries.sql",
+        "migrations/cockroachdb/0117_journal_entries.sql",
+        "migrations/tidb/0117_journal_entries.sql"
+      ]
+    },
+    {
+      "name": "journal-templates",
+      "singular": "journal-template",
+      "fields": [
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 255,
+          "description": "Template label"
+        },
+        {
+          "name": "content",
+          "type": "text",
+          "required": true,
+          "unique": false,
+          "maxLength": 50000,
+          "description": "Daily reflection prompts in Markdown or ciphertext"
+        },
+        {
+          "name": "isDefault",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "Automatically pre-populate new daily entries with this template"
+        },
+        {
+          "name": "isEncrypted",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "Whether name and content are E2EE ciphertext"
+        },
+        {
+          "name": "encryptionNonce",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 64,
+          "description": "Base64 NaCl nonce when encrypted"
+        }
+      ],
+      "access": "private",
+      "enableSearch": {
+        "searchFields": [
+          "name",
+          "content"
+        ],
+        "facetFields": [
+          "name"
+        ],
+        "sortFields": [
+          "name",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "notifyOnCreate": false,
+      "migrations": [
+        "migrations/sqlite/0118_journal_templates.sql",
+        "migrations/cockroachdb/0118_journal_templates.sql",
+        "migrations/tidb/0118_journal_templates.sql"
+      ]
+    },
+    {
+      "name": "contacts",
+      "singular": "contact",
+      "fields": [
+        {
+          "name": "firstName",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 255,
+          "description": "First name or E2EE ciphertext"
+        },
+        {
+          "name": "lastName",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 255,
+          "description": "Last name or relationship label such as Sister"
+        },
+        {
+          "name": "nickname",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 255,
+          "description": "Optional nickname"
+        },
+        {
+          "name": "avatarFileId",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 36,
+          "description": "Optional uploaded file UUID via /files"
+        },
+        {
+          "name": "avatarColor",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 32,
+          "description": "Monogram fallback color swatch"
+        },
+        {
+          "name": "category",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 64,
+          "description": "Relationship group such as family, close_friends, casual_friends, colleagues"
+        },
+        {
+          "name": "intention",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 32,
+          "description": "okay_as_it_is, want_to_improve, maintain, or reconnect"
+        },
+        {
+          "name": "reconnectCadence",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 120,
+          "description": "Natural-language cadence such as every week or every 3 months"
+        },
+        {
+          "name": "reconnectIntervalDays",
+          "type": "integer",
+          "required": false,
+          "unique": false,
+          "min": 1,
+          "max": 3650,
+          "description": "Normalized reconnect interval in days for reminder calculation"
+        },
+        {
+          "name": "lastConnectedAt",
+          "type": "integer",
+          "required": false,
+          "unique": false,
+          "min": 0,
+          "description": "Last interaction timestamp in epoch ms"
+        },
+        {
+          "name": "nextReconnectAt",
+          "type": "integer",
+          "required": false,
+          "unique": false,
+          "min": 0,
+          "description": "Computed next reconnect reminder timestamp in epoch ms"
+        },
+        {
+          "name": "birthday",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 32,
+          "description": "Birthday in YYYY-MM-DD or --MM-DD format"
+        },
+        {
+          "name": "customFieldsJson",
+          "type": "text",
+          "required": false,
+          "unique": false,
+          "description": "JSON array of custom key-value attributes or ciphertext"
+        },
+        {
+          "name": "isArchived",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "Whether the contact is archived"
+        },
+        {
+          "name": "source",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 64,
+          "description": "manual, zapier, shortcuts, api, or import"
+        },
+        {
+          "name": "sourceId",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 255,
+          "description": "External deduplication identifier"
+        },
+        {
+          "name": "isEncrypted",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "Whether personal fields are E2EE ciphertext"
+        },
+        {
+          "name": "encryptionNonce",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 64,
+          "description": "Base64 NaCl nonce when encrypted"
+        }
+      ],
+      "access": "private",
+      "enableSearch": {
+        "searchFields": [
+          "firstName",
+          "lastName",
+          "nickname",
+          "customFieldsJson"
+        ],
+        "facetFields": [
+          "category",
+          "intention"
+        ],
+        "sortFields": [
+          "nextReconnectAt",
+          "lastConnectedAt",
+          "firstName",
+          "birthday",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "notifyOnCreate": false,
+      "migrations": [
+        "migrations/sqlite/0119_contacts.sql",
+        "migrations/cockroachdb/0119_contacts.sql",
+        "migrations/tidb/0119_contacts.sql"
+      ]
+    },
+    {
+      "name": "contact-memories",
+      "singular": "contact-memory",
+      "fields": [
+        {
+          "name": "contactId",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 36,
+          "description": "Owning Contact UUID"
+        },
+        {
+          "name": "memoryDate",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 32,
+          "description": "Date of interaction or memory in YYYY-MM-DD format"
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 32,
+          "description": "memory, note, checkin, or gift"
+        },
+        {
+          "name": "content",
+          "type": "text",
+          "required": true,
+          "unique": false,
+          "maxLength": 50000,
+          "description": "Conversation highlight or shared memory text or ciphertext"
+        },
+        {
+          "name": "isHappyMemory",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "Whether highlighted as a happy memory"
+        },
+        {
+          "name": "isEncrypted",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "Whether content is E2EE ciphertext"
+        },
+        {
+          "name": "encryptionNonce",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 64,
+          "description": "Base64 NaCl nonce when encrypted"
+        }
+      ],
+      "access": "private",
+      "enableSearch": {
+        "searchFields": [
+          "content",
+          "memoryDate"
+        ],
+        "facetFields": [
+          "contactId",
+          "kind",
+          "memoryDate"
+        ],
+        "sortFields": [
+          "memoryDate",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "notifyOnCreate": false,
+      "migrations": [
+        "migrations/sqlite/0120_contact_memories.sql",
+        "migrations/cockroachdb/0120_contact_memories.sql",
+        "migrations/tidb/0120_contact_memories.sql"
+      ]
+    },
+    {
+      "name": "access-tokens",
+      "singular": "access-token",
+      "fields": [
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 120,
+          "description": "User-chosen label such as Zapier or Apple Shortcuts"
+        },
+        {
+          "name": "tokenPrefix",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 32,
+          "description": "Non-secret leading characters for identification"
+        },
+        {
+          "name": "tokenHash",
+          "type": "string",
+          "required": true,
+          "unique": true,
+          "maxLength": 64,
+          "description": "SHA-256 hex digest of the bearer token; raw token is never stored"
+        },
+        {
+          "name": "scopes",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 255,
+          "description": "Comma-separated one-way ingest scopes"
+        },
+        {
+          "name": "lastUsedAt",
+          "type": "integer",
+          "required": false,
+          "unique": false,
+          "min": 0,
+          "description": "Timestamp of most recent ingest call in epoch ms"
+        },
+        {
+          "name": "expiresAt",
+          "type": "integer",
+          "required": false,
+          "unique": false,
+          "min": 0,
+          "description": "Optional expiration timestamp in epoch ms"
+        },
+        {
+          "name": "isRevoked",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "True once revoked"
+        },
+        {
+          "name": "revokedAt",
+          "type": "integer",
+          "required": false,
+          "unique": false,
+          "min": 0,
+          "description": "Revocation timestamp in epoch ms"
+        }
+      ],
+      "access": "private",
+      "enableSearch": {
+        "searchFields": [
+          "name",
+          "tokenPrefix"
+        ],
+        "facetFields": [
+          "scopes"
+        ],
+        "sortFields": [
+          "lastUsedAt",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "notifyOnCreate": false,
+      "migrations": [
+        "migrations/sqlite/0121_access_tokens.sql",
+        "migrations/cockroachdb/0121_access_tokens.sql",
+        "migrations/tidb/0121_access_tokens.sql"
+      ]
+    },
+    {
+      "name": "user-preferences",
+      "singular": "user-preference",
+      "fields": [
+        {
+          "name": "appearance",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 32,
+          "description": "dark, light, or system"
+        },
+        {
+          "name": "lightAccentColor",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 32,
+          "description": "Accent color used in light appearance, defaulting to blue"
+        },
+        {
+          "name": "defaultTaskTimeBlockMinutes",
+          "type": "integer",
+          "required": true,
+          "unique": false,
+          "min": 5,
+          "max": 480,
+          "description": "Fallback time block length when a task has no estimate"
+        },
+        {
+          "name": "defaultFocusMinutes",
+          "type": "integer",
+          "required": true,
+          "unique": false,
+          "min": 1,
+          "max": 240,
+          "description": "Default Pomodoro-lite focus timer duration"
+        },
+        {
+          "name": "wipLimit",
+          "type": "integer",
+          "required": true,
+          "unique": false,
+          "min": 0,
+          "max": 500,
+          "description": "Work-in-progress warning threshold; 0 disables the banner"
+        },
+        {
+          "name": "highlightNextUrgent",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "Bold the single highest-urgency task in active lists"
+        },
+        {
+          "name": "showAreaBadges",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "Show task count badges on area menu items"
+        },
+        {
+          "name": "timerBellEnabled",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "Play an audio bell when focus timers finish"
+        },
+        {
+          "name": "extractTaskLinks",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "Automatically surface URLs pasted into task descriptions"
+        },
+        {
+          "name": "dimSidebarWhenIdle",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "Auto-dim areas and goals sidebar when cursor is outside"
+        },
+        {
+          "name": "habitGridDensity",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 32,
+          "description": "small, medium, or large habit matrix tiles"
+        },
+        {
+          "name": "moodTimeframe",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 32,
+          "description": "Selected mood analytics timeframe or none"
+        },
+        {
+          "name": "journalPinLocked",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "Whether Journal is protected by a local 4-digit PIN"
+        },
+        {
+          "name": "journalPinHash",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 128,
+          "description": "Optional salted hash of the Journal PIN"
+        },
+        {
+          "name": "contactsPinLocked",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "Whether Relationships is protected by a local 4-digit PIN"
+        },
+        {
+          "name": "contactsPinHash",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 128,
+          "description": "Optional salted hash of the Relationships PIN"
+        },
+        {
+          "name": "syncMode",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 32,
+          "description": "local_only, self_hosted, or cloud"
+        },
+        {
+          "name": "syncServerUrl",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 500,
+          "description": "Optional self-hosted sync server URL"
+        },
+        {
+          "name": "weatherLocation",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 120,
+          "description": "Optional city label for the top bar weather widget"
+        },
+        {
+          "name": "weatherUnit",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 32,
+          "description": "fahrenheit or celsius"
+        },
+        {
+          "name": "timezone",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 64,
+          "description": "IANA timezone identifier such as UTC or Asia/Dhaka"
+        }
+      ],
+      "access": "private",
+      "notifyOnCreate": false,
+      "migrations": [
+        "migrations/sqlite/0122_user_preferences.sql",
+        "migrations/cockroachdb/0122_user_preferences.sql",
+        "migrations/tidb/0122_user_preferences.sql"
+      ]
+    },
+    {
+      "name": "user-vaults",
+      "singular": "user-vault",
+      "fields": [
+        {
+          "name": "algorithm",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 64,
+          "description": "Asymmetric and symmetric suite such as nacl-curve25519-xsalsa20-poly1305"
+        },
+        {
+          "name": "kdfAlgorithm",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 32,
+          "description": "Key derivation algorithm such as argon2id"
+        },
+        {
+          "name": "kdfSalt",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 128,
+          "description": "Base64 salt used client-side to derive the master key"
+        },
+        {
+          "name": "publicKey",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 256,
+          "description": "Account Curve25519 public key for asymmetric one-way ingest encryption"
+        },
+        {
+          "name": "encryptedPrivateKey",
+          "type": "text",
+          "required": false,
+          "unique": false,
+          "description": "Optional client-wrapped private key ciphertext"
+        },
+        {
+          "name": "encryptedPrivateKeyNonce",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 64,
+          "description": "Nonce for encryptedPrivateKey"
+        },
+        {
+          "name": "recoveryKitConfigured",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "Whether the user generated their 24-word recovery kit"
+        },
+        {
+          "name": "recoveryKitVerifiedAt",
+          "type": "integer",
+          "required": false,
+          "unique": false,
+          "min": 0,
+          "description": "Epoch ms when recovery kit backup was confirmed"
+        },
+        {
+          "name": "inboundEmailAlias",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 96,
+          "description": "Dedicated inbound email-to-task local-part token"
+        },
+        {
+          "name": "inboundEmailAreaId",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 36,
+          "description": "Default target Area UUID for inbound email tasks"
+        },
+        {
+          "name": "keyVersion",
+          "type": "integer",
+          "required": true,
+          "unique": false,
+          "min": 1,
+          "max": 1000,
+          "description": "Monotonic vault key rotation version"
+        }
+      ],
+      "access": "private",
+      "notifyOnCreate": false,
+      "migrations": [
+        "migrations/sqlite/0123_user_vaults.sql",
+        "migrations/cockroachdb/0123_user_vaults.sql",
+        "migrations/tidb/0123_user_vaults.sql"
+      ]
+    },
+    {
+      "name": "sync-changes",
+      "singular": "sync-change",
+      "fields": [
+        {
+          "name": "deviceId",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 64,
+          "description": "Originating device key"
+        },
+        {
+          "name": "entityType",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 48,
+          "description": "Domain entity type such as task, note, habit, journal_entry, or contact"
+        },
+        {
+          "name": "entityId",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 64,
+          "description": "UUID of the mutated entity"
+        },
+        {
+          "name": "operation",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 32,
+          "description": "upsert or delete"
+        },
+        {
+          "name": "version",
+          "type": "integer",
+          "required": true,
+          "unique": false,
+          "min": 1,
+          "description": "Monotonic per-user sync sequence number"
+        },
+        {
+          "name": "encryptedDelta",
+          "type": "text",
+          "required": true,
+          "unique": false,
+          "maxLength": 100000,
+          "description": "Opaque E2EE CRDT or delta payload"
+        },
+        {
+          "name": "encryptionNonce",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 64,
+          "description": "Base64 NaCl nonce for the delta"
+        },
+        {
+          "name": "isTombstone",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "True when representing a deletion tombstone"
+        }
+      ],
+      "access": "private",
+      "enableSearch": {
+        "searchFields": [
+          "entityId",
+          "deviceId"
+        ],
+        "facetFields": [
+          "deviceId",
+          "entityType",
+          "operation"
+        ],
+        "sortFields": [
+          "version",
+          "createdAt"
+        ]
+      },
+      "notifyOnCreate": false,
+      "migrations": [
+        "migrations/sqlite/0124_sync_changes.sql",
+        "migrations/cockroachdb/0124_sync_changes.sql",
+        "migrations/tidb/0124_sync_changes.sql"
+      ]
+    },
+    {
+      "name": "sync-devices",
+      "singular": "sync-device",
+      "fields": [
+        {
+          "name": "deviceKey",
+          "type": "string",
+          "required": true,
+          "unique": true,
+          "maxLength": 96,
+          "description": "Globally unique client device identifier"
+        },
+        {
+          "name": "deviceName",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 120,
+          "description": "Friendly device name"
+        },
+        {
+          "name": "platform",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "maxLength": 32,
+          "description": "macos, windows, linux, ios, android, or web"
+        },
+        {
+          "name": "appVersion",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "maxLength": 32,
+          "description": "Installed client version string"
+        },
+        {
+          "name": "lastSyncVersion",
+          "type": "integer",
+          "required": true,
+          "unique": false,
+          "min": 0,
+          "description": "Highest sync sequence acknowledged by this device"
+        },
+        {
+          "name": "lastSeenAt",
+          "type": "integer",
+          "required": true,
+          "unique": false,
+          "min": 0,
+          "description": "Last contact timestamp in epoch ms"
+        },
+        {
+          "name": "isRevoked",
+          "type": "boolean",
+          "required": true,
+          "unique": false,
+          "description": "True if the device was signed out or revoked"
+        }
+      ],
+      "access": "private",
+      "enableSearch": {
+        "searchFields": [
+          "deviceName",
+          "deviceKey"
+        ],
+        "facetFields": [
+          "platform"
+        ],
+        "sortFields": [
+          "lastSeenAt",
+          "lastSyncVersion",
+          "createdAt"
+        ]
+      },
+      "notifyOnCreate": false,
+      "migrations": [
+        "migrations/sqlite/0125_sync_devices.sql",
+        "migrations/cockroachdb/0125_sync_devices.sql",
+        "migrations/tidb/0125_sync_devices.sql"
+      ]
+    }
+  ],
+  "lifecycleFeatures": [
+    {
+      "name": "task-workflows",
+      "method": "GET",
+      "access": "session"
+    },
+    {
+      "name": "daily-planner",
+      "method": "GET",
+      "access": "session"
+    },
+    {
+      "name": "habit-analytics",
+      "method": "GET",
+      "access": "session"
+    },
+    {
+      "name": "journal-insights",
+      "method": "GET",
+      "access": "session"
+    },
+    {
+      "name": "crm-actions",
+      "method": "GET",
+      "access": "session"
+    },
+    {
+      "name": "shared-notes",
+      "method": "GET",
+      "access": "public"
+    },
+    {
+      "name": "workspace-sync",
+      "method": "GET",
+      "access": "session"
+    },
+    {
+      "name": "integrations",
+      "method": "POST",
+      "access": "session"
+    }
+  ],
+  "files": {
+    ".env.example": "ee35f665412b71e84a5a576a982c16d307d596f11a7b877b744a65262b8ba08c",
+    ".github/workflows/ci.yml": "310b4f8b363510a91fcd07db46528977ffcba1114772dbafb4f24b2c42a19462",
+    ".github/workflows/deploy.yml": "c775d23d6ef8754020fa49b1e81922aa39fb70f3bfefcc2dee84eff1578f7f94",
+    ".gitignore": "5bb5e69b294e2695e789f68549d23b705d82a7bc6730a37135a9d54d9dc403bb",
+    "AGENTS.md": "ab4a81b4f6be05587126e7a60aeb851d374072c476b814e7e955bbf3439474c7",
+    "README.md": "483336cd92b979bf0209d137a4c6f60cba1033d95953f8eba006885cab360cd2",
+    "docs/api.md": "c7b8fda4de8d4e84d7db994732f52767abf4b5ac6aacd6344011eab2b2e3a1dd",
+    "docs/architecture.md": "7546209b0010d91a6baa554fa30ebd2626c712d6d830027fd419b0e30c36d2eb",
+    "docs/authentication.md": "94be75d417848fcb87bb730350ffd947a0905a8a1b8d1bab2b5cd94fb4cc4a4f",
+    "docs/database.md": "2e102f4f06d7c538188607fa75cf445e3382a7d64bb58aab3f557dd6b726daea",
+    "docs/deployment.md": "b11aac469cea8e11eda93e878b7e552bf128ad458bfc4133a326bc00a1b79d71",
+    "docs/development.md": "e825e44114c9baa7b5aca0b4b313c441b7185b44e0f2b30212efde48a1d3b5be",
+    "docs/environment-variables.md": "cab349154e8353ca0daa69411a5cc96647c2febbd288ff39199a5abf335d05be",
+    "docs/integrations.md": "ee05f77e8aa47e1ead5583d3e53ce215a9b170fb9d05e008309e0ae01d5613e7",
+    "eslint.config.js": "de0001d142ab9002cfacc78c1dd3ff7518bc1cfb60be9a4a1e679b446793b3c5",
+    "migrations/cockroachdb/0001_core.sql": "e2c290133a54b25e7d7e2966ab8f17d8fb8bf98a9ab7e1bff180e0b95a0b09ac",
+    "migrations/cockroachdb/0002_auth.sql": "44439ba3ef683ecd4834390800d39b5412f8ab095673fbb74702f479b74c4d88",
+    "migrations/cockroachdb/0100_areas.sql": "3d4553c3012c8f349d8f0df222af89089c74722afe0b23b3de7b9d4e2c101f46",
+    "migrations/cockroachdb/0101_goals.sql": "7feb93652bc3a188ec20419942852a91eaf609b67cebfb0de0a503e15eab879a",
+    "migrations/cockroachdb/0102_tasks.sql": "22c6b565d72b12fc4b53a68fd4d21384fe3f48c1f4be8902f452845d4c2fc928",
+    "migrations/cockroachdb/0103_task_subtasks.sql": "7e79d40cda01feb1cb19953f411d0f03c4e3c327ebe52e727faf030ecde34a4b",
+    "migrations/cockroachdb/0104_focus_sessions.sql": "0aaa0c5c5165b622c441b1b665c26803d0de0c5abd6cd149364e7761d7e19e76",
+    "migrations/cockroachdb/0105_calendar_connections.sql": "7dc4a73d7b1856df8cd29e924ab12be5cc723ae58b6b46473344e7b66c01cfe8",
+    "migrations/cockroachdb/0106_calendar_events.sql": "c1f4c6006f7f2759783df2ff93d9705b3338e3bc12bdcf570196594130ec100b",
+    "migrations/cockroachdb/0107_time_blocks.sql": "273228e504d122370d6176527b0d74c333e242e8f6dd90dcae7c4048aed27a99",
+    "migrations/cockroachdb/0108_quick_notes.sql": "19ebac3fe64a2d1a3e3fdc8a777e68fe38dd52a79f4b37ca9a278ff5ec2705e7",
+    "migrations/cockroachdb/0109_habit_groups.sql": "4b4b89f2179f2f6f2c4f1a851553310091b00da91b3c3a6dc8ec4598447b6577",
+    "migrations/cockroachdb/0110_habits.sql": "76438a6825cefd09488b13a978039b75ed421029d5232cf59fe3ab36b9d6b30a",
+    "migrations/cockroachdb/0111_habit_logs.sql": "5f3b66cb27e8e0ccd33c4fddcbc0da3ef1da30db62caea5367469815130d4ff6",
+    "migrations/cockroachdb/0112_emotion_presets.sql": "c547c051e84511547cd37347a5f457704cea1b3b479bc29bb195c06684115f79",
+    "migrations/cockroachdb/0113_wellbeing_checkins.sql": "b2ba442be4d34445d495f9f62cd05929e3c9b04ebeabc06618e287f0afdd443e",
+    "migrations/cockroachdb/0114_notebooks.sql": "53df2fc33eaf80c3f911b1688d3ac23944f1eec329a1737a4f57eb51fb4f123d",
+    "migrations/cockroachdb/0115_notes.sql": "2ca52c99d6cb1b83758ec9dddba8c11ab084c698cec6d88439f8e7216c2a62b9",
+    "migrations/cockroachdb/0116_public_notes.sql": "fee2cdf1501687af8a9617d198bac903f6919eabb67f698b3b637e673110ec51",
+    "migrations/cockroachdb/0117_journal_entries.sql": "0eaeb823313a7ba8f5905145fb3f49eee4dc5a4a4b1018b5273cca98b085f53a",
+    "migrations/cockroachdb/0118_journal_templates.sql": "c172f7cb0227a5f0790cd4135e5e4954d4e0441b6b9b760506ad58776ab6edf9",
+    "migrations/cockroachdb/0119_contacts.sql": "dbc95df8bfd1a75aaff2a32dc12940c20de33060602ddbc254acef16b886fabe",
+    "migrations/cockroachdb/0120_contact_memories.sql": "efdda8e0706376f2728d092569a9e3b8e27600bc45281256d35707ad0cbf6c2f",
+    "migrations/cockroachdb/0121_access_tokens.sql": "71c6e0e3afed6c0e392ca5a6d925de9344e479c0409a5d5dc0c625ed1a23ecc3",
+    "migrations/cockroachdb/0122_user_preferences.sql": "43254b875b7dd1411fbf45576739ec90d9e80beef86898ea34ab8d3aa51cf116",
+    "migrations/cockroachdb/0123_user_vaults.sql": "62888bc5cbfcc4ad686a84f850fae03aebeb35c519b95645f9936dcf343ababb",
+    "migrations/cockroachdb/0124_sync_changes.sql": "d37912c7c282311319565b567775e366caeb7c9400190c6704ff6166d1ba98cc",
+    "migrations/cockroachdb/0125_sync_devices.sql": "74031c18e42baf2acf458c9cfc28e4f06469584284db18e974a4d17f3256067d",
+    "migrations/sqlite/0001_core.sql": "41b24f973aca77cd8f1951b78ad74a6b3b28748c9f4c59aac5b32215e38c15a9",
+    "migrations/sqlite/0002_auth.sql": "0f9af956c54f73cab6443e813304990991365ed4427b23bb9f57d78db8e47256",
+    "migrations/sqlite/0100_areas.sql": "b4550604fad757b7b6f5638b5563310ac6510f59eced3f7405afe83e996a288b",
+    "migrations/sqlite/0101_goals.sql": "303a362903c7edb81c3a1b156b845484ce60b8e7afbabf4d736248ee79d952a7",
+    "migrations/sqlite/0102_tasks.sql": "2dc63e9ab841ad62bd59331e6fad566110fc54f26c6518e1eed244494a9cae31",
+    "migrations/sqlite/0103_task_subtasks.sql": "639a82bd7308a31b083c3aa9dec69ff5c4b9f33be48c89dfa259579988afabab",
+    "migrations/sqlite/0104_focus_sessions.sql": "f1bfb680c7f0ee3b9e5a792a804cd1b95f9eb5432f78548e511b332753b5c07c",
+    "migrations/sqlite/0105_calendar_connections.sql": "893bfa3545f0bb93410cd77f1b90806ca38410ce8f44eea431dd90a72ce20f1d",
+    "migrations/sqlite/0106_calendar_events.sql": "b17e533ff4727bf26d6d5f92c360bf76fd2c64cf6d5069224dd12b999050a5f2",
+    "migrations/sqlite/0107_time_blocks.sql": "f7411f211ad1fa5b6963244d2ca5ba94382a304f5bb26ad3511792f4437c18da",
+    "migrations/sqlite/0108_quick_notes.sql": "3e3ed10a2ef008051f50087376ad7c40029f59c8105e238f4fc4b409599e1b34",
+    "migrations/sqlite/0109_habit_groups.sql": "77d8623f25c8d181c22eece278ee01036e940fea1c67560c892719afae20e1b8",
+    "migrations/sqlite/0110_habits.sql": "3f8bef099a70f41cd58461867b2a634f5622ae9b6df1d86a20c712a48251b375",
+    "migrations/sqlite/0111_habit_logs.sql": "c7ec3a4e11cecc18f4d42f6c8b24d49e24bcf3e5f3db856982b0ce85a2c1f9ae",
+    "migrations/sqlite/0112_emotion_presets.sql": "119636db545f78005d4874d2a1f1ca18412d41bd085aea0500e8618f2c3565c3",
+    "migrations/sqlite/0113_wellbeing_checkins.sql": "cb26d5926c99d8098ab88a55775a66aead375c9b4906d3c7894ecf330a9249fc",
+    "migrations/sqlite/0114_notebooks.sql": "7e3c9f8ecbffc20e7c55e0c401f4af67a1d3e9f8f43fc95d43899d864aacd1de",
+    "migrations/sqlite/0115_notes.sql": "23bd5191eb6ec3ac0f89d692fca12c8602d8d163dbfcaeec29d936de309c0e6f",
+    "migrations/sqlite/0116_public_notes.sql": "366a6c68033636eb44692f7f018854d5c754526bfa0a8e612fa6b4dda1d595b9",
+    "migrations/sqlite/0117_journal_entries.sql": "9aecd05366db189e8856bdf4e6ce07b33ae824d47d89847967958bb8d1b7f0ed",
+    "migrations/sqlite/0118_journal_templates.sql": "950db9fb27a3f3fc63322065f325a23ab623ab63dfb13f6ea87b84de6ba55adb",
+    "migrations/sqlite/0119_contacts.sql": "8e9ebe42ff44de626e979b76d87875efc85f9c52317f91b4c225f0a403fe3f91",
+    "migrations/sqlite/0120_contact_memories.sql": "652f08564a65ccb6e1175c3270253d6065c083e1345ca4287a50b77d1168ed24",
+    "migrations/sqlite/0121_access_tokens.sql": "59fcd835c03fc6959074a3b36e738499162f5bf764c66bd8e8c7d6d3d79e40b0",
+    "migrations/sqlite/0122_user_preferences.sql": "5ca75e24b4b390a3c34b951e4f408371d6a799293034f8392817d7b7a5eb6085",
+    "migrations/sqlite/0123_user_vaults.sql": "0203a7e39db3a9ddb3e1b32f52e55796eee2525d69d47e0bab811c3a6d10326e",
+    "migrations/sqlite/0124_sync_changes.sql": "23af1b9189c5a2971ae0b62c8de82911d79bd6a027380f84f0f710d48dea3c02",
+    "migrations/sqlite/0125_sync_devices.sql": "0f4cfe0523ad2c92ada280594835a47f8b086d2d5dbd039d7234db4b5d2b047e",
+    "migrations/tidb/0001_core.sql": "9b20bd0191fe2f34a173bdc61f800078fa53a1bc8edba28c79cc28d9d6680b59",
+    "migrations/tidb/0002_auth.sql": "71480e00e82215f6d98310742209b446b17fdb67192bffab49a061c582275cf6",
+    "migrations/tidb/0100_areas.sql": "49c858fdb6ba3075a0d082bc168d1e4b5a31395ae655cc9ea084cee9680b21ce",
+    "migrations/tidb/0101_goals.sql": "9b1c362bf27f43682c2ccda027e22a414c265d456f8ffd22a8022c5112210962",
+    "migrations/tidb/0102_tasks.sql": "533e8d22b6cb8b93978fbe976d6517bd1b22946bb0c73e2abfdd9fb98b276fb1",
+    "migrations/tidb/0103_task_subtasks.sql": "43d8a1d5006d1b6dfbf10ee1528ab68bb0bd803574c609ab33dfcd4d7b4db697",
+    "migrations/tidb/0104_focus_sessions.sql": "8762e5b033b8e9dcce49df6bc52d910f296e1e01c66ef848c05c7161db1cd9dc",
+    "migrations/tidb/0105_calendar_connections.sql": "94055234bce3adae23c6ba4126d4955c8c4fac4cb8f83dd32dd4cc0f89ae7cfa",
+    "migrations/tidb/0106_calendar_events.sql": "19536a412c99459630fe84c76f87d92c3852423a3353addac9d0e80916856573",
+    "migrations/tidb/0107_time_blocks.sql": "f158e45eb74effe8a5670d660af69d32b8debebbe14f4a36470e61e67e3f07d5",
+    "migrations/tidb/0108_quick_notes.sql": "421dfdc52d01d531d307ac4cd52b55d1d48aaebac8c1cbe31416d41cbafb12c0",
+    "migrations/tidb/0109_habit_groups.sql": "63bd618aa296690917696eeb82c49dd3c4a552dfb764e08b23859b4a5f07e262",
+    "migrations/tidb/0110_habits.sql": "eed9a70c250cdbaa663c0fb5150e09132dba00d83f93b7856fd4537bbab2a8b9",
+    "migrations/tidb/0111_habit_logs.sql": "5f3b66cb27e8e0ccd33c4fddcbc0da3ef1da30db62caea5367469815130d4ff6",
+    "migrations/tidb/0112_emotion_presets.sql": "c547c051e84511547cd37347a5f457704cea1b3b479bc29bb195c06684115f79",
+    "migrations/tidb/0113_wellbeing_checkins.sql": "1ffbe39c876bf21ba5ab13354b422dc3fc6be4022dfd6221a92bd3e78c5cdc88",
+    "migrations/tidb/0114_notebooks.sql": "d10100617995bddca48c2c49c87cf588e7ec077506db019c21d65d59edc61b4e",
+    "migrations/tidb/0115_notes.sql": "8e7230ab2d06d5be08ec1d8fcf491b216b006e583ecef4f7c644e5a98377cc48",
+    "migrations/tidb/0116_public_notes.sql": "cfb5846208fd8c05b71dc5cd3f5b0bd84c7b514c4151b6d4230f7da958f94868",
+    "migrations/tidb/0117_journal_entries.sql": "b0de981b58caed0d232988f93c2d699d9ab7024a3af5ed7f193c5fd93435015f",
+    "migrations/tidb/0118_journal_templates.sql": "efd85e482953a710775102458190f26bc60c4a81d7533982fd07a2b6e615d760",
+    "migrations/tidb/0119_contacts.sql": "bd25e8ff6d67e12696aacf6450634dc341a634156dd800fd95142a3d0d62a299",
+    "migrations/tidb/0120_contact_memories.sql": "81505cea53074ddc30783f43e0d770bfe7b236dc7891bd32c4f11323604bd6bb",
+    "migrations/tidb/0121_access_tokens.sql": "7528e6e63a39a92920982b0059d59f073d82afed82615c81b53dc1da27456f94",
+    "migrations/tidb/0122_user_preferences.sql": "bcab62ecd76123444f21c2cbfd94bf1feaa2664b3683ac442fff833424db22d7",
+    "migrations/tidb/0123_user_vaults.sql": "d11f26ad4cff7db7b8c3cebf77233341d8d697437ddc6a6d5664ade9e9d997cf",
+    "migrations/tidb/0124_sync_changes.sql": "cdffd2e3605cf6709c77efc356348cc731756a6bd8da5660d701d41d79af7787",
+    "migrations/tidb/0125_sync_devices.sql": "288f85219fa9b491e218c6d13d98c5b75507318060f3f38e0cbc59b995bd7836",
+    "openapi/definition.mjs": "087e6f6c03b58cd620506dae03de79868945749a4b534f02d12766de4026d847",
+    "package-lock.json": "334066a11af9c3b11ced11ae18c3b614ef07707b82907109eb2d8a18322a7e1e",
+    "package.json": "ceb6556e5c1e3cada9669889dd448d7eb8f14d963b53f5838d2b2675253e3f65",
+    "scripts/docs.mjs": "b8a4e9d95a79a18d029aa4abbf1b59c603c622249e9e6ae6327a598e6ff5ee75",
+    "scripts/migrate.mjs": "7a28784f77bf6b831526634c58b429afcd24d9ff962a4bd746e9e241a71b6aa1",
+    "scripts/openapi.mjs": "ac32f2556103e5dd30ddbcc4b65aeae7395a182e506787e26fdf18f870313cdd",
+    "scripts/routes.d.mts": "d7b020049ee56f1f1957b43bfd2d8791e0068dd213758762c9fe6331de5fa454",
+    "scripts/routes.mjs": "df39262ef02e0dcf723d1dc0c0bc7a9560c8331666bc76ef7024c5869f02487a",
+    "scripts/seed.ts": "66e70d64c8a980a255baca41b82d03a83ae40c5fa0f6f7a6874bd56e9fefeecb",
+    "src/app.module.ts": "067d33b3f2c1ae21a8ab5d177557d475ce829d996d8577c3e820a1ddece72cdf",
+    "src/app.ts": "4045215c2b8a3299ecea08e907c8a28b001370d0bb5e2c5b482036fc4dca2e54",
+    "src/core/auth/role-permissions.ts": "a781f082211a9ba420217fd37060a556b0670f8e12855035cc331ef3ca2978e6",
+    "src/core/auth/services.ts": "bbe07b15e11ffdadf073a976f19bce033e8d446e7d92f78eabf107d0442769c2",
+    "src/core/config/app-config.ts": "29f58356199766f8b30ec5b505b0f41612877714be384ff73b79d742cada080e",
+    "src/core/config/env.ts": "db71e292ec307d1ae068ede28e218add566ea437f73a1283dc8787bd30cffcaf",
+    "src/core/errors/app-error.ts": "84daf2c7460c67e8f7a1d45479549e400bbb8567b533464021d58be1a790e02a",
+    "src/core/health/health.service.ts": "423d04260e9811a3b86e19623f103f22f10f79669411fe0f1d9f23463708f58c",
+    "src/core/http/error-filter.ts": "e966308455476d4e5b19f55d69d00b9b438c1b28e082b0396aac204ac1d7feed",
+    "src/core/http/middleware.ts": "f43048c1299cd731ca5932638d68243101fe7d38c8e309a0ff23e98b26f4bf59",
+    "src/core/lifecycle/index.ts": "1875307e2bead9ab0559e4196ca6ce2b79689c3a078ef38d57a44f00b43fd120",
+    "src/core/lifecycle/orchestrator.ts": "818d05006a8a18295168ec0e58e7220327621acda700b5bf64a6032d6d09b65f",
+    "src/core/lifecycle/types.ts": "950c8c38d737d41cc75403b60ea6bbc248f688346b5f5333f7ab57fb8f64edf2",
+    "src/core/logging/logger.ts": "533fa80d07a3d62456b071436ce72b9bbebc37929149efe8ea459368475f93c6",
+    "src/core/platform/docs-page.ts": "5ff941fa1a6413a8df2f832a3a21abb5767cdac866b4285080b0432e4d7f2bed",
+    "src/core/platform/platform.controller.ts": "69666d07bb2b957226cecf60794c9be5501247da159bf0e06ef0d5a24c371712",
+    "src/core/platform/platform.module.ts": "5acf42e4da97d38c9ab35564c714eeebe7a366cc5c1ae6ea5f35bc1df333ae8d",
+    "src/core/platform/swagger-page.ts": "f5fc09cafa8a5dc1c3cf370764b386508ce29c1e85c913792ee4aea66f6a3097",
+    "src/core/ports/auth.ts": "f63920ebf1fbe9dcd259cc671ccf892f1d1dc9fc0cd340c9f5730bcb7fd35379",
+    "src/core/ports/background.ts": "2171f4a67c2bf59d88c5227008a0aa8af99f4e93247facd60e07382254303513",
+    "src/core/ports/database.ts": "0d43674b7e9d23b23c5014b5160a80930b44ff736e91f3856edda55bd2587907",
+    "src/core/ports/email.ts": "b1292280058dc7a39761e1d3f9768fe051258ee8f72cedde419abe28925c1c8f",
+    "src/core/ports/monitoring.ts": "bc6e368eceb02b4b5697a4c93a05cdd10f26adfb12f9c0474deee055b40c5b10",
+    "src/core/ports/outbox.ts": "d69c35ac0f12f485bc7f13a2de9b07dfcf1940475e753691e3324788da2d7eed",
+    "src/core/ports/storage.ts": "a3dff4b841930ac0c4111758a5569e7e05e0fc25c345a1a817ad6ce79433abe1",
+    "src/core/resilience/circuit-breaker.ts": "326b0bb2c787aeffc99d657796a5b365395871d5a83dd85c01a88241c4beca2a",
+    "src/core/resilience/retry.ts": "56e3d4f7204567974b55359ab9389e37517c0fa9b9668b7f8b8c7b1a3c3b2b23",
+    "src/core/resilience/timeout.ts": "50abe88a111b1050396eadb64bd4871f6003161212cdced28da9f9ff264fc91f",
+    "src/core/runtime/bindings.ts": "13da659539204a9bb2b33f92b3c07246aeae6ad69b65a1b81c698f3cb5ea29eb",
+    "src/core/runtime/request-scope.ts": "19f29bc87758b3b16684ae33bb29e70104c3ad5998fa4e054bf817e70b11ea2c",
+    "src/core/storage/upload-policy.ts": "d3f067e82a6b7ecc0f84f73dad14b2632ecf2e239a64e94154384a5839f8e452",
+    "src/features/access-tokens/access-tokens.controller.ts": "d343230885b8a5673f11913253fc7b445100f4fb6d31336ee18006dbd9329cff",
+    "src/features/access-tokens/access-tokens.module.ts": "6e76b926d7df66c0851442bd0c88a28e42fc8121600eee8f26ce2fc72c48f43a",
+    "src/features/access-tokens/access-tokens.post.ts": "b57fb67728b2fa5a143d5b10396eb5e2d03694ca93485fb77b7cd95b7e7ec2bd",
+    "src/features/access-tokens/access-tokens.pre.ts": "0a41a44d160930cd49097686d1c9b7f01a9bcde3886029514106e5dde9a02df6",
+    "src/features/access-tokens/access-tokens.repository.ts": "f614450139920d67ef39605d2b43a56347baa147646e307dd6603f493e3fb488",
+    "src/features/access-tokens/access-tokens.schemas.ts": "17b4b6298aab5b2c0483d2e1d31188b118b2c518b4f9ce48b99fdb57cbd0e4b6",
+    "src/features/areas/areas.controller.ts": "413722a0d7b67a5548bb0d9761d5970f3a542dbdbfaaa5963323360b992e7b67",
+    "src/features/areas/areas.module.ts": "70a1b314cf649acf6a8db216de514d0b06145d96620dae4f16aec0ceda5bf2c7",
+    "src/features/areas/areas.post.ts": "6707a06b3b2a0cd38a0982fa5fff0c1594a579ae2961cf893899956815713c42",
+    "src/features/areas/areas.pre.ts": "d9c2136c73b4aa601d23d0f2a12c8449d8458b9815a6909ed9b5d38d08408bc6",
+    "src/features/areas/areas.repository.ts": "a5903561e4fc87605ae1943aaadd69a8946fa8434283cfbc93b6d7fdccc2acbb",
+    "src/features/areas/areas.schemas.ts": "a2ae6bee391fbe5cdaaf95be7369e9fe1fe1d87f78992a10a72a88e7d20595c9",
+    "src/features/calendar-connections/calendar-connections.controller.ts": "171772a0c294b85b8b6f021a29a43818ae6809daa2fa4f029d4e6f3284b47ac1",
+    "src/features/calendar-connections/calendar-connections.module.ts": "305132bbe04f288530e6bbcd1599533ca4d830070fdb67e6718d74ec85a43eed",
+    "src/features/calendar-connections/calendar-connections.post.ts": "72de644fc7c12ba1ef71a16a933f489ee60fcd0bb36ff302b73029df8ffe175e",
+    "src/features/calendar-connections/calendar-connections.pre.ts": "ae9d44ba11c849065d175a064ebd14fefd7dd3e34d82583494013708acf2e375",
+    "src/features/calendar-connections/calendar-connections.repository.ts": "4cb900d68bc9e770005967ecb541b1b22756f78b729c96d765277a89914e08da",
+    "src/features/calendar-connections/calendar-connections.schemas.ts": "5f298e610a17a2b9d1b9d7427833735c71ceb5ae2a83725616807d0b62b9d43e",
+    "src/features/calendar-events/calendar-events.controller.ts": "9cad4a8cc7305038086e3fc33e545a63f1adc0669516d037ccb54e4a9cc67d0d",
+    "src/features/calendar-events/calendar-events.module.ts": "91de2b50d073377145eb418504f6b76560c87f90b3995891d742ad7686fffa8e",
+    "src/features/calendar-events/calendar-events.post.ts": "4b0c14c3396ad560c47b9ec326fd92a59d5e95a6b26052e9b20f4126be2442ba",
+    "src/features/calendar-events/calendar-events.pre.ts": "fb3ba8ecaad7115eb5f6b4862aa7434d8c3657a027355c33b21b5eca09a86dcb",
+    "src/features/calendar-events/calendar-events.repository.ts": "ff64a1695d695d69926e184803a1e659b22b5c2906f1c0e2b3126a063f4fe07e",
+    "src/features/calendar-events/calendar-events.schemas.ts": "7af55499388dc6aa84d793445026a818e2eca5299538141dacdc37ec24c5e5f7",
+    "src/features/contact-memories/contact-memories.controller.ts": "4041466ce4456ccf83e1a1e82d649470ef3b7d0a6e52df94adf4cd8375322275",
+    "src/features/contact-memories/contact-memories.module.ts": "b3ebc4e89db6d99c09e0688cfff523c16d01695c05b65184d37bc62e9bb6be57",
+    "src/features/contact-memories/contact-memories.post.ts": "610fe79accc887e5aa7d05fde23c13b6d993a7d6c8e1e101a25e374322a39221",
+    "src/features/contact-memories/contact-memories.pre.ts": "279b5464222305c300b98ab09013141cd847e90a4cb7efa4e1df1374dadda6ae",
+    "src/features/contact-memories/contact-memories.repository.ts": "67d851480bcb9e92b69172ef6d46caf441e9da353716970bc18f6461d2eb1a30",
+    "src/features/contact-memories/contact-memories.schemas.ts": "bfe3a2a6a6df955b934426e3e5b7f944ee44e9d03f711c721aa5eca62ff966eb",
+    "src/features/contacts/contacts.controller.ts": "a289db61b1e355c64748b4bb9cbe1127c4bf1d64f1a64f88df95f649fb270930",
+    "src/features/contacts/contacts.module.ts": "94a4f0d278478d5955bc946cc8b972b4d16635a48e1188a4293f150c12df0fd0",
+    "src/features/contacts/contacts.post.ts": "a735076bda826bebb843e9844fe2c1f460420ef3446e290a72d7910fd9793997",
+    "src/features/contacts/contacts.pre.ts": "8ea1391cf385d2e5d7078754ec8a8777dd1d13cea15f4aa2cf3fd8deab981994",
+    "src/features/contacts/contacts.repository.ts": "0e543eb92aeb4d3b8997c7e71bbf2030f85bd7463d8f1daa400c7dd9a5cc08ce",
+    "src/features/contacts/contacts.schemas.ts": "ec5f0feda75613023ed026b180709879cbb25a472d8b12bd3a584e5e4edabf05",
+    "src/features/crm-actions/crm-actions.controller.ts": "30c6164ab9c0abbbc25cfc8967b9a15e42003171ddfdd0fcd881e7b81bae29d3",
+    "src/features/crm-actions/crm-actions.module.ts": "58e3a0b7d8e0b05c672538f845c2376be7bd3967998e9487910ba2ccc113f205",
+    "src/features/crm-actions/crm-actions.post.ts": "e3ecf315b69d2640a555cdd924a6d0de623ce4cbb7e3b576b80ead81d29a8f7e",
+    "src/features/crm-actions/crm-actions.pre.ts": "762793d5d80986600926130c8ce19052c64702a1161e199185facb6ecc9b752a",
+    "src/features/crm-actions/crm-actions.schemas.ts": "3ed485cee077e038b0f6a7d75afdf739c500e12e057fcd5701385bcfb95549e3",
+    "src/features/daily-planner/daily-planner.controller.ts": "a6d867010dc6b17187fc34488b932d5f9cae2a70301dd0a7f15f323d9c265842",
+    "src/features/daily-planner/daily-planner.module.ts": "270724d2beb5dedaaa783b1264916f7bec1b2e4dc791aa021c00e6617cfa2baa",
+    "src/features/daily-planner/daily-planner.post.ts": "c2e0b5cae6cf102a9841f563a6675707cf422e94cf835f18256e15ee62db2f81",
+    "src/features/daily-planner/daily-planner.pre.ts": "e26f8643445551ab1e378bdd98242c93cfcaf98e99039573c93bd4a29a6ab42c",
+    "src/features/daily-planner/daily-planner.schemas.ts": "1318cee32540c72247d94a645136d45df6bc6e2f3bf8c7636dc8940473de7ad8",
+    "src/features/email-webhooks/email-webhooks.controller.ts": "65ffe1c1e81e5099d1d23db49e4f32bf9cf9bf4c54838e8a794ce53589b3deef",
+    "src/features/email-webhooks/email-webhooks.module.ts": "620176c14a6ac8f9b27d75992afbf900812009e85e57961efb0d58b0c536d3b2",
+    "src/features/email-webhooks/email-webhooks.post.ts": "df231ce41c58803fd5c2c24b693445d5e7724bf20ee6f14b36087183548ece5b",
+    "src/features/email-webhooks/email-webhooks.pre.ts": "2689e1d228fc7fdb985be263ba12486a7957b9c559b93a42cc854aee31f6d047",
+    "src/features/email-webhooks/email-webhooks.schemas.ts": "d10a55028acce4841fd90d4a112338586b58a520656d6ba38faad4b504fb20cb",
+    "src/features/emotion-presets/emotion-presets.controller.ts": "cad9b23c0ce6ccdc14d8a81ed141e74cc0e3e28356b72736c446a22c75e2f2be",
+    "src/features/emotion-presets/emotion-presets.module.ts": "3ca7048f8d2688446d765207ad9e7911791ae4b8dac8c3c8189d8983ae393dc3",
+    "src/features/emotion-presets/emotion-presets.post.ts": "ce2621f8edb38023de49cc5c167ab1e8e7ec4705e1b7e2cc8f597ed8bb3f49b2",
+    "src/features/emotion-presets/emotion-presets.pre.ts": "38d7dc66c2832832ba807792659d80b31fd54ac6d49ce5a033cce7bb651df733",
+    "src/features/emotion-presets/emotion-presets.repository.ts": "2a8f499960fe7ff4cbdc1e1bd99e467790030a34b9be071da8b55f7002718095",
+    "src/features/emotion-presets/emotion-presets.schemas.ts": "108dc28b051c9139eb8441b76233da233c7c66758c46ae425fc691ed22766eea",
+    "src/features/files/files.controller.ts": "2b16ad4878cead4a15dd566dbd2af4a9606f8790f923cd391c8e2d85cae4ffc9",
+    "src/features/files/files.module.ts": "f8b51e58c94ad1474fbe1a1ad70a2fdde6df21f63979fe55af3f85a9ddb676a4",
+    "src/features/files/files.post.ts": "4d6970e8c0aa92cddcf26bb4b1542997e3f82d6efed3ed77244806c53960adec",
+    "src/features/files/files.pre.ts": "31990cfb55cd71f4adb91157c051221e338aa6a816ff17961254fe8c60219aef",
+    "src/features/files/files.repository.ts": "6d2fc24fae5ae68d7a38fdbe76daeb8d9ec7bc511ef1283c5e62ec0a66af5995",
+    "src/features/files/files.schemas.ts": "5c1baf052e7472cf6636ae6f88d09d580af0504a1b3914dcc3c4a5dc1d1ab4d9",
+    "src/features/focus-sessions/focus-sessions.controller.ts": "bbcae8007f9d46556ffd930ec6a95eac53715bd6919082fbe37df10661c7ff5e",
+    "src/features/focus-sessions/focus-sessions.module.ts": "22bc7a736b9363785ed589c9d34b6db3efc7279790dba5dfa1a4fc79b806472a",
+    "src/features/focus-sessions/focus-sessions.post.ts": "c8dc0fd88ab6f98fc80e0fc2c57fee5600cbb35410c86f566e0314e13a314e8b",
+    "src/features/focus-sessions/focus-sessions.pre.ts": "521ca6df463561a6324fd1b770e5777d425b68ac3171422d81a92bcaf453491a",
+    "src/features/focus-sessions/focus-sessions.repository.ts": "1b31dad54751dbeb17fb9fb6d2c66bab6519f8a6d9ea329dcfb45d569f263669",
+    "src/features/focus-sessions/focus-sessions.schemas.ts": "cdf3b5213b6aac80408cd916f893b646119de6b6fc3f3bc0851446ab7aad9874",
+    "src/features/goals/goals.controller.ts": "14658fb131bd6d4b1497eb5c22911b0fbab711249f427cfaceffa8624737e8e6",
+    "src/features/goals/goals.module.ts": "e69a0ac465b8d8ddaaae208feca26da41580678836c549a44b218036f6b5c484",
+    "src/features/goals/goals.post.ts": "2a1cbe72ec2cfe6835b51d94ad21467528263e09e68c9706e82b9a26cc31c2b0",
+    "src/features/goals/goals.pre.ts": "f28827a23f956a0ebc1b302287ddb4785997f1f486620f8f0b3c56660aef3926",
+    "src/features/goals/goals.repository.ts": "95ecc3543377b0ebf037e136324fc0e7c68ac196a5a20661b5a77cf606713946",
+    "src/features/goals/goals.schemas.ts": "3cecffa168971ea8fad99701bd4a7e4c3d2b2770d18d91cda95a01a0d968c4ab",
+    "src/features/habit-analytics/habit-analytics.controller.ts": "b86d436c735e5eb5c05f048e7864beafb0b9d7f7ca99d707f5b5b6694f7603a6",
+    "src/features/habit-analytics/habit-analytics.module.ts": "3cab100ad5f24fc6865a95b1620a78973a7c5f2da994533c8b482f6479a1fe07",
+    "src/features/habit-analytics/habit-analytics.post.ts": "acc294151802bf333f6c281d0fbde907b4d7d7fe578cc925e87645813418cd00",
+    "src/features/habit-analytics/habit-analytics.pre.ts": "1b92ec32c28573c7cdd67ca60939b9969bee1dc41023aec1696731e9d0cc942a",
+    "src/features/habit-analytics/habit-analytics.schemas.ts": "15b79eda754de59ab18e3f8734e23dde05b3cbf23902e4631137f751346adf83",
+    "src/features/habit-groups/habit-groups.controller.ts": "2f9fbd46ebaf0ce635d1ff439c93e90b2c81c67ba33bfd172c5ac443fa986834",
+    "src/features/habit-groups/habit-groups.module.ts": "68533697198879519aefbd765d2ed42887dc572537a5fc94aceaac608764475c",
+    "src/features/habit-groups/habit-groups.post.ts": "6778026db4d4f911d5f79c7d0fa006e19f20d21d6cd0f802f5a3b5f7119ecad5",
+    "src/features/habit-groups/habit-groups.pre.ts": "61324e3587d538e9219c551c3a3b0ffac13134a20ed90dc51e9b4162f43f9a9d",
+    "src/features/habit-groups/habit-groups.repository.ts": "74fc3768149f4746f43100b54273aa3d26c613064a33e9aa69a954346f788fc2",
+    "src/features/habit-groups/habit-groups.schemas.ts": "7b90ae90aaaa2933828778ba1847c857f1e48722c116ced516ad9229c91310b2",
+    "src/features/habit-logs/habit-logs.controller.ts": "666f8b3efef44fd4ef48537df9271002c4a06be63474eef0081869b68aa5aeea",
+    "src/features/habit-logs/habit-logs.module.ts": "6b66cf9386781528a16503c88a2bcdb2a3ab03b2d463cd1d27899c455f369113",
+    "src/features/habit-logs/habit-logs.post.ts": "f021a33bb8e2d02547b53ea3eaa5284cb146691c2b38171d6d6197a91095e9ae",
+    "src/features/habit-logs/habit-logs.pre.ts": "4fc8d57d130a662f5a4788c25f10d163213e3452a86b2283df981a0217236303",
+    "src/features/habit-logs/habit-logs.repository.ts": "314e1ac21ba4a9f7a06d6e5b27a2ecdd012aa83881538cbc9b151f89cb70407e",
+    "src/features/habit-logs/habit-logs.schemas.ts": "1ca026f5c5a214aaf46f47287cf8cb7d015c4f8eeebc17253e9f231b063b7657",
+    "src/features/habits/habits.controller.ts": "e6b296790cb7d1081793c56f9f561e9f85c9e748e3096b5ba366b440eb498e79",
+    "src/features/habits/habits.module.ts": "9f6f8d81ec0955177dd1a848c3e860fa8dc5144151ce5942f54fd6ba5bcd7b13",
+    "src/features/habits/habits.post.ts": "182e192a8f46ba51bf8b6bb4661560595cf34e3ff635262bed22f5a39db9a971",
+    "src/features/habits/habits.pre.ts": "a091dc1815c4a1a1177ab9533dcb09f5ada0d75411cd58df08de74e551538727",
+    "src/features/habits/habits.repository.ts": "06b5784cd8f659890560fc4ebc58b469be63bcc2beb00a35d64635c8c103ebcb",
+    "src/features/habits/habits.schemas.ts": "ba2ffdb0260362d6a390b5c9adea4f3a0289907cf50bb261020049d53ef7be43",
+    "src/features/index.ts": "aa20c6b566ce4ca4c522c9bca86b9b9a0df7b40c3fe005d8d23ca7e893d61158",
+    "src/features/integrations/integrations.controller.ts": "0e074c6bdc293687b6ffc0ca4455264e5ba7e4e775a74bb80b8397221e4f22a1",
+    "src/features/integrations/integrations.module.ts": "043ba05856f216d2096ef9c37f7a2561815bb69c5fe69b77dbcee948e641d971",
+    "src/features/integrations/integrations.post.ts": "2ecac4830777e8a661e81eff649f70e57dae08d16599812eb5876d78d3e1e65c",
+    "src/features/integrations/integrations.pre.ts": "4ff48ffa0ef6be09ef96d96a9a4869fac8aa4e2b8d5cb903f2cde9f7b643a797",
+    "src/features/integrations/integrations.schemas.ts": "a7aa9c8eb42e58b9bb1a80de5f5d846024a2bcb9d1adc3ce3b99d41164734a40",
+    "src/features/journal-entries/journal-entries.controller.ts": "5515da2c363f74cf8179c13c26ab74b1c92898251e8853589c63ad4de80f0bdc",
+    "src/features/journal-entries/journal-entries.module.ts": "a3bb13da6531735ebb2d16a968d4dff1fd2d8976a556940fdc50de39d282b18a",
+    "src/features/journal-entries/journal-entries.post.ts": "86a6ca86e18698ee36e0720f6ccbbb63c13168128550fbe92e4453dc34307df6",
+    "src/features/journal-entries/journal-entries.pre.ts": "514e93a661164ebe9cfbac3d0158964c37535d10d851b5b1661b10b7749b9d93",
+    "src/features/journal-entries/journal-entries.repository.ts": "36b1ec60f1a8e7130bf036c6e5516e3ca9d885bcb6278ef83db447229c14f3bf",
+    "src/features/journal-entries/journal-entries.schemas.ts": "b45289d2acf4c40ba246107b959ba936aa5d74d06c7f6566a5824b2cec5e41ba",
+    "src/features/journal-insights/journal-insights.controller.ts": "e06cf01e3b56e8e5eac7319fdcec469fc85dd9556753ae4fea712d3ad3db60a6",
+    "src/features/journal-insights/journal-insights.module.ts": "ef04ff6d1549011585fc6843e11fef92f199d8e14a136d0cd44167cc9aa70a25",
+    "src/features/journal-insights/journal-insights.post.ts": "56c7431a8fe3c05a610d70cd872280c484d2436e90627fbcbf9fe20ec06b2867",
+    "src/features/journal-insights/journal-insights.pre.ts": "32e066719107b3e6077307f634d7f239355628ffeb56bc1b60bb1e0beb80138a",
+    "src/features/journal-insights/journal-insights.schemas.ts": "8fe44abb9d13b085e5f18f27e1b3e5fc3b7a706bb064ed484c0fb780c703a8c4",
+    "src/features/journal-templates/journal-templates.controller.ts": "ba4125a67c43884e38d02f05d98ff66ee4ec3c4e8d9fe0c1e3c61018e44243cc",
+    "src/features/journal-templates/journal-templates.module.ts": "0e815f5d088aa944fd90b2fcdabde33a73da21332e0b88d115208e724ef3b8ac",
+    "src/features/journal-templates/journal-templates.post.ts": "05b36046d6867ca619293b0976ac29bd1195389316e20ccf79c3f0fa1370c4a7",
+    "src/features/journal-templates/journal-templates.pre.ts": "4d324ab1998c9e4687458ca61e4d307a48c30c90bade25cbf1f4dc0ee824662d",
+    "src/features/journal-templates/journal-templates.repository.ts": "4102b3cd886fc621450ec4031c6f01e16de5cec809f3fcfdf9edb6b4adbaa144",
+    "src/features/journal-templates/journal-templates.schemas.ts": "5579ad7d574dee474202125db21a4356ac45a92afd1934fb246c722659e2fd3b",
+    "src/features/notebooks/notebooks.controller.ts": "f611dcb214ef137f9c646fb600a574d414aabb2cfe30e7746ded44e5ee5f4d24",
+    "src/features/notebooks/notebooks.module.ts": "9a355c5df7085bba0b034efef13b5623794a7f9128683a9f79b8e58e42caa703",
+    "src/features/notebooks/notebooks.post.ts": "1e4867fca8fedff916cf6130cd8bc0c710580ef14526929b2402c093bc94dd95",
+    "src/features/notebooks/notebooks.pre.ts": "6d6845a480d4bd465f39e23618bd5be8ed359bc1f12b8a9acc6a8d1d8c2c6184",
+    "src/features/notebooks/notebooks.repository.ts": "fb0a7f5c4c9704153991b3ea55a83c76478c03bd3cb7cc82061dcba7ac224563",
+    "src/features/notebooks/notebooks.schemas.ts": "21ea1e4f9e7ba36c50485ea6f1ec4e2d7699561eec76d783a837824b397a938a",
+    "src/features/notes/notes.controller.ts": "0797a42c735507e8dd44c92a5103d6807d2d5fa707a5b763186b604bf1f1d60e",
+    "src/features/notes/notes.module.ts": "d568a5538fecae281c5dd1d932e45986d3004761ca8fcd44a1a1af9f34b217b4",
+    "src/features/notes/notes.post.ts": "ffbdd9b21b0911a3b45fbd5fe7a093f97cb8412b8066ce3c5deaf228943cbf4c",
+    "src/features/notes/notes.pre.ts": "e189e2e8f878b9d541ace9bcd46f4f876fe82216c5076b73c30d40b95bb2b7c2",
+    "src/features/notes/notes.repository.ts": "ca2218fa1ee595ca7bb7de5cb4bea0cd7464d098020c8acdcad40cf4127a7bd8",
+    "src/features/notes/notes.schemas.ts": "b8d6780366ee53ad867c60d0c6fe695a39481d294520483110f2e1047ef4956b",
+    "src/features/permissions.ts": "294782163490aa6ea6a3575e69deba374cdcfafdf34cfc8907e7721ef07a458d",
+    "src/features/public-notes/public-notes.controller.ts": "025aed7130badb9dd43406c646630a2f491570d493ebca2f548d4cffaa9f3bc0",
+    "src/features/public-notes/public-notes.module.ts": "bbac659bdb590b925ee4b4fbe10d2be2c92cd9f70466b38d4cd3a175cd087681",
+    "src/features/public-notes/public-notes.post.ts": "d77d75545fecdc720701af20a7fbf026169a6056f28c75e76d934ebb821d525e",
+    "src/features/public-notes/public-notes.pre.ts": "86d61ef19f31c31717a2e659c5d79d673f6e3908e046c216a3fe2398215cf30c",
+    "src/features/public-notes/public-notes.repository.ts": "176bbd6ad02b5c18cc2b4d6a61da7c29511fa0d030b741ebb0f12408da7e7115",
+    "src/features/public-notes/public-notes.schemas.ts": "f4b44925d3a43cb35ff547813a74f0f03df50837748e952ffdbd200547912aba",
+    "src/features/quick-notes/quick-notes.controller.ts": "d2c1c7da3581438dd3a238fabbb31a063ffe7196509aaa233a79faf66a0fe620",
+    "src/features/quick-notes/quick-notes.module.ts": "413e2debfb02b5ceb4aebce455ceb38000cbfba7140318aee2f43d62f89b7983",
+    "src/features/quick-notes/quick-notes.post.ts": "428b2b07dce4a5a571f72db890a6547388371b4a931499cd0d81bac69d694af2",
+    "src/features/quick-notes/quick-notes.pre.ts": "6906d1b530ed8a45f66b92964e4cbbbdda2aa4df4400d51ab5ed2880c266baef",
+    "src/features/quick-notes/quick-notes.repository.ts": "fe2b962b059f0ed2072f49612a1c880e5eb8d33deeba446c5c17efea666ca14e",
+    "src/features/quick-notes/quick-notes.schemas.ts": "e72d400f6e8e5264345628977be81d6c12755abb6b577b804ec6abb877f1c1d9",
+    "src/features/shared-notes/shared-notes.controller.ts": "96c4f858e6e675bae5c28578b9d9173f631fd457f0d365f6c0d35fd221d2438e",
+    "src/features/shared-notes/shared-notes.module.ts": "ecb258cd57ce3f421d5f5716a747998e5da1ae0d9a58c8bbc035a88039a8de7b",
+    "src/features/shared-notes/shared-notes.post.ts": "119cf9e5a8430738fb5fb52960ea3dc34f6065c6b9ce5467416f85b5b082867d",
+    "src/features/shared-notes/shared-notes.pre.ts": "4ba4008d0e31c5db00fb59d2f402bd29ea04266994c2a9afd61f6e2f7ad92478",
+    "src/features/shared-notes/shared-notes.schemas.ts": "87c37dabb9735af9290012c694b4fddc873c67cc401ad41ab17ef89e6efc5382",
+    "src/features/sync-changes/sync-changes.controller.ts": "d5bb50a0ab355104cb46aa79896612e12292a34a124b7628b7dbde8b558f1867",
+    "src/features/sync-changes/sync-changes.module.ts": "c4d37d92adf1ff73bd7d49519ebd51bdcbeab1aa125e741f2c434ae0e37b26e7",
+    "src/features/sync-changes/sync-changes.post.ts": "2afe3de2f65f1397a786e38fed340568a2bc9af2d119288129aaf65c17d616fa",
+    "src/features/sync-changes/sync-changes.pre.ts": "40351b603c6d25485e87b322711bfc6bb3940c8993be0f447e4ce27621cf7a15",
+    "src/features/sync-changes/sync-changes.repository.ts": "959db5dc2c198e4072ce6c3147f0c60e19a2a3d77247a37b1b4557a6f0e4bacc",
+    "src/features/sync-changes/sync-changes.schemas.ts": "6a8383a78c19328f5faa1f67d164b3fc2df7c2e12ac15ed59fbfccc79929e9db",
+    "src/features/sync-devices/sync-devices.controller.ts": "bde7169770890484bc5e448407655030de8dd3b359070f4277f315c1010dcdc1",
+    "src/features/sync-devices/sync-devices.module.ts": "754a4cd33b1f08aedb41c7f3326f2b1909e160d17f7bf819bf129a363133d62b",
+    "src/features/sync-devices/sync-devices.post.ts": "5b21702e142d4195f392ee9d498133b7300c821251b6cfa39b03eda8c6062787",
+    "src/features/sync-devices/sync-devices.pre.ts": "a7bca299839271a6ee16ebc0bd8d3bcd4e54b572217d1554e2baefbf61a96e42",
+    "src/features/sync-devices/sync-devices.repository.ts": "5ee1faf74187f15d787fb14e679e47aad77da3d5077fc4d41b44f6648f819b7b",
+    "src/features/sync-devices/sync-devices.schemas.ts": "6ba3c6591020a06c5e609d60a38cd0b9b41024c39a1e79d239a72cefff570318",
+    "src/features/task-subtasks/task-subtasks.controller.ts": "faf972a758dafb9612ea8a03d5f99df032387273bec046dbe6b3f6d6e1163011",
+    "src/features/task-subtasks/task-subtasks.module.ts": "1fc86dae7a2223dc4cfeeae6f10fb44bbbc9b355dd075a8383fa94fd659e0a91",
+    "src/features/task-subtasks/task-subtasks.post.ts": "7d47f4e9ee3ae2a23d8c46fdeb93baa24aa518784fd9d36706e19df34ef2f0e6",
+    "src/features/task-subtasks/task-subtasks.pre.ts": "19be5554c9d41e804e378d4a7925ecd819170389c315d51fbb7b996c89a00bc0",
+    "src/features/task-subtasks/task-subtasks.repository.ts": "3e45547e7d64de2446f463bf39d63e9c793443542a88adfa11f8a11dddd08f3b",
+    "src/features/task-subtasks/task-subtasks.schemas.ts": "a80eacc7746dd688780c8bb514d66433feba338febd8dad79a78e67770c02dea",
+    "src/features/task-workflows/task-workflows.controller.ts": "d90edafb59540f25035d7073f65191e549b56789edb89dcb75a83e6954da7982",
+    "src/features/task-workflows/task-workflows.module.ts": "22a4f3afadf7b2a98e6fcdbf58c491b48a52c7d78559e71811ecd0d5909b1aa5",
+    "src/features/task-workflows/task-workflows.post.ts": "55bb9d6043be22387af884a4f273dde9386e9319f176667a6b4ea526b44b1bd5",
+    "src/features/task-workflows/task-workflows.pre.ts": "8e024bfd092e008814e1df66f6b690dbcaf03638243124a0dde70bad8eeb4517",
+    "src/features/task-workflows/task-workflows.schemas.ts": "2b664bdcccbd8571124f744e9408500348efd73273c2b5bbf1452f10a9ced4ee",
+    "src/features/tasks/tasks.controller.ts": "c240cc5151d6967b98ec8bc68a7eb3e4b7dc6a7ccb0070e4bf6713fa304c7d43",
+    "src/features/tasks/tasks.module.ts": "0d73e23c80e4a8b4e8d3250881307ccfcf47d42d7358113e23971bfb8dcc2323",
+    "src/features/tasks/tasks.post.ts": "1907bad7aad64873e4f8c922797a96e59210b03078271fc59940ce4d011006f8",
+    "src/features/tasks/tasks.pre.ts": "2d95f58d60348c02df976f2e39052492877e8bdb90f299695092bad51d89d771",
+    "src/features/tasks/tasks.repository.ts": "2b529149e34293080e0cd393516c5fccfdee05dfa2d3e0d03397befa0de07525",
+    "src/features/tasks/tasks.schemas.ts": "5449db53f8e52be3fc24e4a65ed29aaf4b8d8d298377e67bb01bd518be396f58",
+    "src/features/time-blocks/time-blocks.controller.ts": "b69f7e3a60dd1fd42243f030f7df1011c8a0dd3de5d059cb6ccc4854bb634fa4",
+    "src/features/time-blocks/time-blocks.module.ts": "1270f7b29df5412aeb0e38a433be1c068d037eafb46c10a11be4bf9a54ea701e",
+    "src/features/time-blocks/time-blocks.post.ts": "585823b859e93e2293e7d98efc8023d99549c07a7995cf1b9efc9682b9ec0096",
+    "src/features/time-blocks/time-blocks.pre.ts": "d0d0f1119e9d7f1486d7e5c0b3ffbd9ac6fd5bfedf4a33976ca7dda9fa7535d8",
+    "src/features/time-blocks/time-blocks.repository.ts": "50e06fdfeeb31146d4776b00374a5fa837809600673eb919357a34ddf18e9c77",
+    "src/features/time-blocks/time-blocks.schemas.ts": "7bf8266600cfa87fc186a8894dab0c0f22ac5aa7e5afe2197dc51fd396ec45ae",
+    "src/features/user-preferences/user-preferences.controller.ts": "19981cae41a6de5339e15dbee9bf17c1c0dc2238a1ac407007344fc605b3cc6f",
+    "src/features/user-preferences/user-preferences.module.ts": "76953ae66d4f1c7592e89199eb9af2aef64c296919fbee2f38282518a1ab1406",
+    "src/features/user-preferences/user-preferences.post.ts": "27dfa9779adc678b543490101f799b949fc8ce3ed633abd938ce811ec70e98bf",
+    "src/features/user-preferences/user-preferences.pre.ts": "d593175855d605284baa381a9742bbadc954cb211e7b3a84ee0aa06698d66bc7",
+    "src/features/user-preferences/user-preferences.repository.ts": "6f2ea9f04b83b182a6e4757c1f20fccb00384f4b589bfff55fb8e40610aa0e01",
+    "src/features/user-preferences/user-preferences.schemas.ts": "f07e460baa2e4b4ae6d3ef8765c48f66a916c4c8071a5c139972f838b6eab750",
+    "src/features/user-vaults/user-vaults.controller.ts": "e04ed8c31f3953e5825bd077010b1c863bf390373da9076d04866dd0de024281",
+    "src/features/user-vaults/user-vaults.module.ts": "e29646ebba133808caafd7f75c5632c0ee8b73ad161924ceedc6194adb1e71c0",
+    "src/features/user-vaults/user-vaults.post.ts": "b4472581f1639d458469b62098bf70c2281754c74e267f4c3c45fce2ee6a1a29",
+    "src/features/user-vaults/user-vaults.pre.ts": "d08185ed166bdb1ee60574bfab975dd6d4607d1fec4fa7d4e54c06953ac15012",
+    "src/features/user-vaults/user-vaults.repository.ts": "c7d87f17225af9c1e4f917902755c25e2a8f9b0e1be7e836690fe1f351093da0",
+    "src/features/user-vaults/user-vaults.schemas.ts": "06f74d29c2369a9dd19fd45d0ecbec3d3c7c95b8850a0d4c95675e84d88f2f7e",
+    "src/features/wellbeing-checkins/wellbeing-checkins.controller.ts": "2bdad05129788f7a152bfef456d369cb027d19af65be1852bafccadf97e0c7a9",
+    "src/features/wellbeing-checkins/wellbeing-checkins.module.ts": "ec15be0dd16e8a13a0079ba8e946f846e76990547be11d3acb5824bd4879b3d1",
+    "src/features/wellbeing-checkins/wellbeing-checkins.post.ts": "625539d2790e6ec84c946da0f9224ea99c928ec4463197033bd372b6482d000e",
+    "src/features/wellbeing-checkins/wellbeing-checkins.pre.ts": "944c52d6e379ac82bfe4610df155c30ae8f4f2def0415130195fadf9ebab1841",
+    "src/features/wellbeing-checkins/wellbeing-checkins.repository.ts": "7a11a5f141a9250bffa801476412172249d4940e19ac000d801c50edb0ca4823",
+    "src/features/wellbeing-checkins/wellbeing-checkins.schemas.ts": "d4ff00c268df37fa08ddea1130c1adde3f37009f3994523ac8ccda2dfbf1d317",
+    "src/features/workspace-sync/workspace-sync.controller.ts": "b74832c31dd7458780a90e874f0542d983daa710ac2648bb6a131f2124064942",
+    "src/features/workspace-sync/workspace-sync.module.ts": "43285d333241a2d6a5a29fddc6f010d92c15a75c6843a544bf71e440dff44882",
+    "src/features/workspace-sync/workspace-sync.post.ts": "c7f3de1b45f59ac12e205186a1ed7e471632eb289710362a1f8d33780d164a7b",
+    "src/features/workspace-sync/workspace-sync.pre.ts": "a48ee1d30eac2adfd97e9bb3ce7dd91d016b8fc053fd872c635410701eefe706",
+    "src/features/workspace-sync/workspace-sync.schemas.ts": "7fb4aa5b3409a547929a72975c078c98653c048f8a50091c0d42779767800f6d",
+    "src/infrastructure/auth/better-auth.ts": "0f34dc22354f3b5b7e2967237004f38c51eebd35947562eaa41e828001b85b71",
+    "src/infrastructure/auth/mock.ts": "1561543ccabae50cf0cd6a0c358fbd1f16a216f9d73b4ec76a3836b7321543c0",
+    "src/infrastructure/database/cockroachdb.ts": "d99329ad03788e666df9546cad16878c1b0304ff25156e25b4ebdfc02c3029b4",
+    "src/infrastructure/database/d1.ts": "0197506c5be9628073f1ddc12464d8e1f66fbe150ac1c93e6c0b534bf2537883",
+    "src/infrastructure/database/retrying.ts": "bf7512a0ac9e9fbd88432207eaff479900a95397c3c939adc4624ad2b33e799e",
+    "src/infrastructure/database/sqlite.ts": "580651eac2e5100ed0a131c016aeb71734751d5da37ed6d81fdaa4ddbaf92996",
+    "src/infrastructure/database/tidb-serverless-dialect.ts": "875e33c8409bf976737e86f13535a2ea3fa3a634a0d98fa68ec2fe3dd58bf0ab",
+    "src/infrastructure/database/tidb-serverless.ts": "9b899cc3200803a7157e1910f380c9e18fc625dc0cbf1a3d7aa005af61f3868a",
+    "src/infrastructure/database/tidb.ts": "42cfb99629e23e140740fe9cfc1c5e7ba54083b93027c233c36a81d2e7ac9ec8",
+    "src/infrastructure/email/console.ts": "eab9fd174824925fb28f5afbb76915007d7daa28730599a70a54d3b5ae72969a",
+    "src/infrastructure/email/disabled.ts": "1f636d9c81fb1f10d6588a966548299802ffa64734c66e5a78050cf9f6a04eed",
+    "src/infrastructure/email/outbox.ts": "53224c0be4b6a2f77697c83999d4cff3aeabd53c50477b783814a13007b2f8ab",
+    "src/infrastructure/email/plunk.ts": "8a08553facadb67c8467c7a9842d9a84b554930f1e084e3fdee74f99bda8372b",
+    "src/infrastructure/monitoring/newrelic.ts": "942bb378ceba88911ea650b5b236eccc5e6b01c254609c4006d14d51786bf29e",
+    "src/infrastructure/monitoring/noop.ts": "31962f703e73d82aecb3d801e2bd1fdf571c787d39d8fc36b9a172146fab1014",
+    "src/infrastructure/monitoring/otlp.ts": "afbd641ae0af0f6b4bc1010c855df40634b8da3669afe5b2c006de96c1dce03e",
+    "src/infrastructure/node-platform.ts": "3d99dee123af6232ae6a5fb198a181060ffa1343853127a8dff840f7232659d8",
+    "src/infrastructure/providers.ts": "9af7be5a3d0ca5f70c4e65010560307aa13832891860f1d1f363a518bfc88106",
+    "src/infrastructure/storage/local.ts": "050db276d1838edacdfe4f027fc72bb4ced77f52fbee4e17ddb7cbe390dbe5e7",
+    "src/infrastructure/storage/r2-binding.ts": "55b925245bcf0a8e54da5db64b6821abac32aeac4a48f60bb64a39c7df2b2262",
+    "src/infrastructure/storage/s3-compatible.ts": "c967c98158ab19f25042dc2915508335974469d7cc947e16733344a57ae18f75",
+    "src/infrastructure/worker-platform.ts": "35e81145b6b5eacce5cb06df61e3a48b105776185c59c67a2336c366d87f1fd4",
+    "src/infrastructure/worker-runtime.ts": "aaf23b12b52fe477aca51b245c7196a5450461446dbe3c2d0fb8e256e16675db",
+    "src/jobs/process-outbox.ts": "7445cff6835bfcdde011c4e8ab913b7f3fb5687fcb1632f33dde5ee745d64cc5",
+    "src/main.ts": "4bc388d113cfe7726c8287276210182edb07a767cd20ff2d2d2624beae53dbc9",
+    "src/shared/crypto.ts": "00b759bbc058e475c9c2f7c4bc972a42b57d5d648b56f23369685fbbe7e95f02",
+    "src/shared/html.ts": "9351a767989d355b2b3beada926cd1cd1c15ad5d201a655da27571b0981aac52",
+    "src/shared/ids.ts": "480c06444d51aa34a87d4e43735f5772fb1218dc9dc3f2cfdef9b00fd70d26d7",
+    "src/shared/objects.ts": "5380a633c0f06309d82e4c31ff7c24191258a547c3322b77226a867984824106",
+    "src/shared/rows.ts": "cb4f6b70f1c68ffe04bdf3c51add14b489c4955fc2398776b059ee5e9a51114b",
+    "src/shared/time.ts": "4e33532ee2aaf96f116b1e2c2bc0ebae12ae86bf13251e40949ecb0e5559de01",
+    "src/shared/validation.ts": "164334b056089f1a58f5ae9188204964365f3c58a2110fad4f34a918c55e93fc",
+    "src/worker.ts": "c584999dc03706119dfa90ca1d02140e49afaf5b42cb36c177c22aec09f1ba2a",
+    "tests/auth/better-auth.test.ts": "e390ad39525d833a2171e89c2afd238e0c657b4e61a602ca44dc364853e4cc2e",
+    "tests/config/env.test.ts": "16c7044a7dbbeb772b0cdde159b742e82c49fb216c32a982f4a826035ed9265b",
+    "tests/database/adapters.test.ts": "79cb19474635781ab0eba8f2fed9318a005a0bd1efa5c76256e9d7b127107216",
+    "tests/docs/openapi.test.ts": "e57caca1ea0b94c88f5557e950ea1f0c1d01ffa5f6802192a1f632cfac5902e2",
+    "tests/email/outbox.test.ts": "057448680e9665d3a9e699d4024c4a289f1ebfeb05d4cfc48732aa2d8456bdbf",
+    "tests/email/webhook.test.ts": "c0fab8217bf813d73587d3c132f25102fe72c6adb65f6b45f64667b35139a131",
+    "tests/features/access-tokens.test.ts": "8584d42034c7724eb9f3726977c7b8d484859eb2bac58d3f65fbbde7c1c4a4c3",
+    "tests/features/areas.test.ts": "e9dab30dde3b70e25158ae3c900e4d52d8115cb6eb8bbd08f718a95e7923ed90",
+    "tests/features/calendar-connections.test.ts": "1ab02bce38e7b75475a8b988e9da1702f9698396dce8719afe4e5b1821def539",
+    "tests/features/calendar-events.test.ts": "311bd7dbc880227ff61b2fcb084b24bb89701e9e6c567967cff02821004e9026",
+    "tests/features/contact-memories.test.ts": "9f24a3e0d734287ba1190893951c48b872405a615594baa7a09bea5d5c664ed5",
+    "tests/features/contacts.test.ts": "f3c2ee0edad36b5e67349edb6b2fec3ca824786eefcd8e69e7431ee28f34325b",
+    "tests/features/crm-actions.test.ts": "f85aa8363ce4319a7f27a329b1276d96dbcffc2101741e04065a657c04d5d517",
+    "tests/features/daily-planner.test.ts": "e4f2295aa73037016e469ffc1956226e9a239c7985efccdefbbcefc08c92bdc3",
+    "tests/features/emotion-presets.test.ts": "f4ba39dc7041c1ffcf23c23b8c2e4260046d185e7c682800c1ebde8103440eaa",
+    "tests/features/focus-sessions.test.ts": "b5ed200a6c06ebf80ddcd21532f2d074254ed02a0e42788ed7e45fc89e50911f",
+    "tests/features/goals.test.ts": "0dcbec8b8722f29f6663b674d995f3332e76d2351db1e42d61d260ce425c44e6",
+    "tests/features/habit-analytics.test.ts": "f07e55f24bb6a86a7f8e61520925c65964a9646133b035c07d9324877719db13",
+    "tests/features/habit-groups.test.ts": "5b9fb0f27b913cbf72541e7b7395a6af900bdf683ecea02ef6c88b988a3b247f",
+    "tests/features/habit-logs.test.ts": "d5df9d7fed8f940856cfff63072044c90791341133c0344539d4a86f682fd847",
+    "tests/features/habits.test.ts": "c9c4b9ebf90a55c171bddc7444cb3aabe7dfbe77a563c736946d7e5f4843d6ac",
+    "tests/features/integrations.test.ts": "4def472c7d8b2f00369c381a0132a4e9213d7028dd0039b03b1c29766d7d34f0",
+    "tests/features/journal-entries.test.ts": "3cfb368cc30a32328b81ca6ef985aaa163548c09b9caa5364c365ef4d1e20547",
+    "tests/features/journal-insights.test.ts": "67608bc94ef9362ff44445913a35f29ea3192af68eb3d31afd923b0bd8daf17b",
+    "tests/features/journal-templates.test.ts": "53ca55b941779596ba3866cdaee7a48b702de14c2eedc9b722c4a0e31f18cbfa",
+    "tests/features/notebooks.test.ts": "1fc2bf99cc839ea83744648452f62e8e688690020ca0eaaed0e0ff0a635c5896",
+    "tests/features/notes.test.ts": "3f50cbc734d4fbf9596d60a0085698b501b859bfe55819589137dc06bcf8f90e",
+    "tests/features/public-notes.test.ts": "563960cb536a2fac7b5f1972c5ac23f3e7516d6d7cc78c12ef5abfafdf02e807",
+    "tests/features/quick-notes.test.ts": "0cca40982332a4acacebbb541c461ca09a4160cd1638af3fd5bcb04e813da431",
+    "tests/features/shared-notes.test.ts": "01da3e36dc61009e53f38f716f2281319b7f5c97424af0f0e900010d2a62dee0",
+    "tests/features/sync-changes.test.ts": "9fcdcf820bcf4b71691d8814510a6cf7d963688e33bdc4b418c2c9e5845adbc0",
+    "tests/features/sync-devices.test.ts": "5a27d2a88be732acc7d2b3f8d30d5f41789a97343f9b3cc390f94a6131f6cb6d",
+    "tests/features/task-subtasks.test.ts": "3e7b671ad3bb64876d4908484799beeafa412d28eeb33f22a5524a22e7558d3b",
+    "tests/features/task-workflows.test.ts": "ce07892db1fe0e569d65251d46240c3b3e2b4ad86f87bccbe844e2ae4ae78e5d",
+    "tests/features/tasks.test.ts": "302fb2e043daa8e00c5fc0976615d7c681952bcfb7dbeecf26ccae8366ba0723",
+    "tests/features/time-blocks.test.ts": "423a87baa241fafe0bce0746a8edfd570a1bb21ae5784c540cf355b0b4c48ac9",
+    "tests/features/user-preferences.test.ts": "13d6fe2a35fa31fe50b568b0a1d05906bfa0fbc807fa1f52c27d7ab3cbbbdc58",
+    "tests/features/user-vaults.test.ts": "bbe2625e70b5ad717cd789b17673d47401866f0f8e3f0b9dc35cb17fd53159d1",
+    "tests/features/wellbeing-checkins.test.ts": "60aec7dd39b9e7dc1d114fac38f08ca325bad40477bfefc20df850d0f43cb7a2",
+    "tests/features/workspace-sync.test.ts": "77085c89c2a483729db8e69b49e0c262e6f73756f419e9ffd5618256e2ba45a0",
+    "tests/framework/honestjs-compat.test.ts": "4b5eca24cd67e4b890bec9dae619c7044d348fd12567cb4ec2356802e4b23841",
+    "tests/http/security.test.ts": "5103496a1dabf2fbed32ca69a68f9ca10c358b72093bd357dd5525ff424c4d4a",
+    "tests/integration/auth-databases.test.ts": "c02e2a81342de91fc693176888f2c9e1008283b177bd8f6cdef14d6fe4737d5e",
+    "tests/integration/providers.test.ts": "7075dae083fbaaa50554ba020c2575f4bfecbe993efe79c6a4231a4f143194c5",
+    "tests/lifecycle/orchestrator.test.ts": "5146493d97e6f0f1bd52302c8ee3f24c4c94ece520c2074b03eb27cbc9cb9a64",
+    "tests/monitoring/monitoring.test.ts": "eb20e2d9fbc8601272441fd2ad1c9cadcc81b4a725903c2b0e8ac229e1641cf6",
+    "tests/resilience/resilience.test.ts": "e7b480a86afd346c4450f67d678758ff724c2218b7d6dc01a9ec857726e93196",
+    "tests/runtime/request-scope.test.ts": "05e810322fa4504195d383a18821fc83e5eb972d0bc2e5ae1b3972b6b558aa74",
+    "tests/storage/files-feature.test.ts": "01d242aa74839514294de9375c00b2ab5643ad582fd3d56af86a7b14616922c2",
+    "tests/storage/storage.test.ts": "0b4863069130ada0b996e0f163ee450845310f85aca27db33ab1dd3bded7858d",
+    "tests/support/fake-d1.ts": "579f2f7e37483e05a4e0bb91c1781ba2bb607e7c29dd419f8c4b4b3da7c42683",
+    "tests/support/harness.ts": "7501b71f7fb82a4d1bec55504581c67e5e195f75127ef89be93d7f2f3d062ae2",
+    "tests/support/lifecycle-kit.ts": "548b6a022b4ce60a31b8f4e131586245582bf27789630809fe69f0c97b430b24",
+    "tests/support/tidb-gateway.ts": "2c3b854a82cb63c5b48c9dea95e8482ab2fbb024a66e05bc78ecc7e46e704db5",
+    "tsconfig.build.json": "2c504e3b34d5bb50b4caefd5e77241e0857c94317479ad0e3f9b0cfbf6ce1968",
+    "tsconfig.json": "6942dba6ec8489b713cc52c7f404bb803a224d706be0f95334a234079d8469c8",
+    "vitest.config.ts": "d014ba15b50ffee26c58d78f891b202ca37e50446e66ef988e824092f562b7ee",
+    "vitest.integration.config.ts": "ba727fb7c8ec3206cda1f15425a8328804a2b1a573078749501bc1db3bf87751",
+    "wrangler.jsonc": "90daabbcab1bbdb68e635e55f94a10b5cb70cb4938b72ef12219648ef9a3d121"
+  }
+}

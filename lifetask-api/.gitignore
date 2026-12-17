@@ -1,0 +1,12 @@
+node_modules/
+dist/
+dist-worker/
+coverage/
+.wrangler/
+.data/
+.dev.vars
+.env
+.env.*
+!.env.example
+openapi/openapi.json
+src/generated/
