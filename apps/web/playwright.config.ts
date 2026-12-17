@@ -12,9 +12,9 @@ export default defineConfig({
   },
   outputDir: 'test-results',
   webServer: {
-    command: 'npm run dev -- --host 0.0.0.0 --port 4173',
+    command: 'npm run preview -- --host 0.0.0.0 --port 4173',
     url: 'http://127.0.0.1:4173/signin',
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 120_000,
     cwd: '.',
   },

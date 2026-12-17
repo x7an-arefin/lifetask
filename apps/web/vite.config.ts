@@ -5,7 +5,14 @@ import { defineConfig } from 'vite';
 const apiProxy = {
   target: process.env.LIFETASK_API_URL ?? 'http://127.0.0.1:3000',
   changeOrigin: true,
-  headers: { origin: process.env.LIFETASK_APP_ORIGIN ?? 'http://localhost:5173' }
+  headers: { origin: process.env.LIFETASK_APP_ORIGIN ?? 'http://localhost:5173' },
+  bypass(req: { headers?: Record<string, string | string[] | undefined>; url?: string }) {
+    const accept = req.headers?.accept;
+    if (typeof accept === 'string' && accept.includes('text/html')) {
+      return req.url;
+    }
+    return undefined;
+  }
 };
 
 export default defineConfig({

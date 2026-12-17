@@ -1,30 +1,119 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap');
 @import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
   --color-border: var(--border);
+  --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --font-sans: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Newsreader', Georgia, serif;
 }
 
 :root {
-  --background: #11131a;
-  --foreground: #efeff5;
-  --primary: #8580ee;
+  --background: #f8f9fc;
+  --foreground: #141722;
+  --primary: #3b66f5;
   --primary-foreground: #ffffff;
-  --muted: #1b1d27;
-  --muted-foreground: #9294a3;
-  --card: #191b24;
-  --card-foreground: #efeff5;
-  --border: #2b2d38;
-  --ring: #a49fff;
+  --secondary: #eef1f8;
+  --secondary-foreground: #1e2333;
+  --muted: #eceff6;
+  --muted-foreground: #5f667a;
+  --accent: #e5e9f4;
+  --accent-foreground: #141722;
+  --destructive: #e14b4b;
+  --destructive-foreground: #ffffff;
+  --success: #16a36a;
+  --success-foreground: #ffffff;
+  --warning: #d97706;
+  --warning-foreground: #ffffff;
+  --card: #ffffff;
+  --card-foreground: #141722;
+  --popover: #ffffff;
+  --popover-foreground: #141722;
+  --border: #dfe3ee;
+  --input: #d4d9e6;
+  --ring: #3b66f5;
+  --sidebar: #f1f4fa;
+  --sidebar-foreground: #141722;
+  --sidebar-border: #dfe3ee;
 }
 
-:root{font-family:'DM Sans',ui-sans-serif,system-ui,sans-serif;font-synthesis:none;text-rendering:optimizeLegibility}html{min-width:320px;min-height:100%;background:#11131a}button{cursor:pointer}button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #a49fff;outline-offset:3px}
+.dark {
+  --background: #12141c;
+  --foreground: #eef0f7;
+  --primary: #4f78ff;
+  --primary-foreground: #ffffff;
+  --secondary: #1d202b;
+  --secondary-foreground: #e3e6f2;
+  --muted: #191c26;
+  --muted-foreground: #8f95ab;
+  --accent: #222634;
+  --accent-foreground: #eef0f7;
+  --destructive: #e55353;
+  --destructive-foreground: #ffffff;
+  --success: #1fb879;
+  --success-foreground: #071b12;
+  --warning: #f59e0b;
+  --warning-foreground: #1b1102;
+  --card: #181b25;
+  --card-foreground: #eef0f7;
+  --popover: #1b1e29;
+  --popover-foreground: #eef0f7;
+  --border: #282c3b;
+  --input: #2c3041;
+  --ring: #5d84ff;
+  --sidebar: #0e1017;
+  --sidebar-foreground: #eef0f7;
+  --sidebar-border: #222533;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  html {
+    min-width: 320px;
+    min-height: 100%;
+    font-family: var(--font-sans);
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    margin: 0;
+  }
+  button {
+    cursor: pointer;
+  }
+}
+
+.font-reflection {
+  font-family: var(--font-serif);
+  font-style: italic;
+}

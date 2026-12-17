@@ -1,0 +1,31 @@
+<script lang="ts">
+  import { Switch as SwitchPrimitive } from 'bits-ui';
+  import { cn } from '@shared/utils';
+
+  let {
+    checked = $bindable(false),
+    disabled = false,
+    class: className = '',
+    ...rest
+  }: {
+    checked?: boolean;
+    disabled?: boolean;
+    class?: string;
+    id?: string;
+    'aria-label'?: string;
+  } = $props();
+</script>
+
+<SwitchPrimitive.Root
+  bind:checked
+  {disabled}
+  class={cn(
+    'peer inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-primary data-[state=unchecked]:bg-input',
+    className
+  )}
+  {...rest}
+>
+  <SwitchPrimitive.Thumb
+    class="pointer-events-none block size-5 rounded-full bg-background shadow-lg ring-0 transition-transform data-[state=checked]:translate-x-5 data-[state=unchecked]:translate-x-0"
+  />
+</SwitchPrimitive.Root>

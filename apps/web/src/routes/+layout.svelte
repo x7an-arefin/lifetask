@@ -1,7 +1,14 @@
 <script lang="ts">
-  import AppShell from '@core/layouts/AppShell.svelte';
+  import { ModeWatcher } from 'mode-watcher';
+  import { Toaster } from 'svelte-sonner';
+  import { setLucideProps } from '@lucide/svelte/context';
   import '../app.css';
+
   let { children } = $props();
+
+  setLucideProps({ strokeWidth: 1.75 });
 </script>
 
-<AppShell>{@render children()}</AppShell>
+<ModeWatcher defaultMode="dark" />
+<Toaster richColors position="bottom-center" />
+{@render children()}

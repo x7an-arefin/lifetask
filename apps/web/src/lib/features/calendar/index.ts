@@ -1,1 +1,2 @@
-export { default as FeaturePage } from './components/FeaturePage.svelte';
+export { default as FeaturePage } from './components/CalendarPage.svelte';
+export { default as CalendarPage } from './components/CalendarPage.svelte';

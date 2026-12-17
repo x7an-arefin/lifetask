@@ -1,1 +1,2 @@
-export { default as FeaturePage } from './components/FeaturePage.svelte';
+export { default as FeaturePage } from './components/MoodPage.svelte';
+export { default as MoodPage } from './components/MoodPage.svelte';
