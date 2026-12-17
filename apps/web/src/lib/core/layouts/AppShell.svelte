@@ -231,8 +231,13 @@
   - @description Handles global navigation shortcuts and search dialog dismissal
   */
   function handleShortcut(event: KeyboardEvent) {
-    if (event.key === 'Escape') searchOpen = false;
-    if ((event.metaKey || event.ctrlKey) && ['k', 'f'].includes(event.key.toLowerCase())) {
+    const key = event.key.toLowerCase();
+    const isTextEntry = event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement || (event.target instanceof HTMLElement && event.target.isContentEditable);
+    if (event.key === 'Escape') {
+      searchOpen = false;
+      if (quickNoteOpen) quickNoteOpen = false;
+    }
+    if ((event.metaKey || event.ctrlKey) && ['k', 'f'].includes(key)) {
       event.preventDefault();
       searchOpen = true;
       return;
@@ -242,9 +247,20 @@
       goto('/settings');
       return;
     }
-    if (event.metaKey || event.ctrlKey || event.altKey || event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
+    if ((event.metaKey || event.ctrlKey) && key === 's') {
+      event.preventDefault();
+      quickNoteOpen = !quickNoteOpen;
+      return;
+    }
+    if ((event.metaKey || event.ctrlKey) && ['1', '2', '3', '4', '5'].includes(key)) {
+      event.preventDefault();
+      const route = ({ '1': '/tasks', '2': '/habits', '3': '/journal', '4': '/notes', '5': '/people' } as Record<string, string>)[key];
+      if (route) goto(route);
+      return;
+    }
+    if (event.metaKey || event.ctrlKey || event.altKey || isTextEntry) return;
     const routes: Record<string, string> = { t: '/tasks', h: '/habits', j: '/journal', n: '/notes', r: '/people', m: '/mood' };
-    const target = routes[event.key.toLowerCase()];
+    const target = routes[key];
     if (target) goto(target);
   }
 
