@@ -3,6 +3,8 @@ node_modules/
 dist/
 dist-worker/
 coverage/
+apps/web/test-results/
+apps/web/playwright-report/
 .wrangler/
 .data/
 .dev.vars
