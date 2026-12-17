@@ -17,6 +17,8 @@
     "lint": "npm run lint --workspaces --if-present",
     "test": "npm run build --workspace @lifetask/mcp-core && npm run test --workspaces --if-present",
     "build": "npm run build --workspaces --if-present",
+    "web:dev": "npm run dev --workspace lifetask-web",
+    "web:check": "npm run check --workspace lifetask-web",
     "docs:generate": "npm run docs:generate --workspace lifetask-api",
     "docs:validate": "npm run docs:validate --workspace lifetask-api",
     "docs:check": "npm run docs:check --workspace lifetask-api",
