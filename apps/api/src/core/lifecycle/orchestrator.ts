@@ -1,3 +1,4 @@
+import { matchesVersion } from './version.js'
 import type { Context } from 'hono'
 import { Service } from 'honestjs'
 import { AuthorizationService } from '../auth/services.js'
@@ -88,6 +89,12 @@ export class LifecycleOrchestrator {
     const decision = await this.authorization.authorize(definition.security, raw.headers)
     if (!decision.ok) return fail('security', decision.error)
     principal = decision.principal
+    // A tab may outlive a cookie change. This assertion can only narrow access;
+    // it never supplies an identity or substitutes for authorization.
+    const expectedOwner = raw.headers.get('x-lifetask-expected-owner')
+    if (expectedOwner !== null && expectedOwner !== principal?.userId) {
+      return fail('security', { code: 'UNAUTHENTICATED', status: 401, message: 'Session changed. Sign in again.', retryable: false })
+    }
 
     if (raw.bodyError !== null) {
       return fail('pre', { code: 'VALIDATION_FAILED', message: raw.bodyError, status: 400, retryable: false })
@@ -103,6 +110,10 @@ export class LifecycleOrchestrator {
 
     const effects: DeferredEffect[] = []
     const execute = async (db: SqlExecutor, transactional: boolean, writer: OutboxWriter, attempt: number): Promise<Extract<PostResult<TBody>, { ok: true }>> => {
+      const version = raw.headers.get('x-lifetask-version')
+      if (version !== null && (!transactional || !principal || !await matchesVersion(db, this.database.interactiveTransactions, request, principal.userId, version))) {
+        throw new PhaseFailure('controller', { code: 'CONFLICT', message: 'Record changed. Review again.', status: 409, retryable: false })
+      }
       const context: ControllerContext<TInput> = {
         input: validated,
         principal,
@@ -152,6 +163,7 @@ export class LifecycleOrchestrator {
         })
       }
     } catch (error) {
+      if (errorMessage(error).includes('lifetask_stale_version')) return fail('commit', { code: 'CONFLICT', message: 'Record changed. Review again.', status: 409, retryable: false })
       if (error instanceof PhaseFailure) return fail(error.phase, error.detail)
       if (this.database.isUniqueViolation(error)) return fail('commit', { code: 'CONFLICT', message: 'A unique value is already in use', status: 409, retryable: false, cause: error })
       if (this.database.isRetryable(error)) {
@@ -205,6 +217,7 @@ export class LifecycleOrchestrator {
     if (outcome.status === 'failure') {
       return c.json(toErrorBody(outcome.error, requestId), outcome.error.status as never)
     }
+    c.header('x-lifetask-conditional-writes', '1')
     for (const [name, value] of Object.entries(outcome.headers)) c.header(name, value)
     if (outcome.httpStatus === 204) return c.body(null, 204)
     if (outcome.body instanceof Uint8Array) {

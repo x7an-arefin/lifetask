@@ -51,10 +51,7 @@ export class IntegrationsService {
     this.isSubmitting = true;
     try {
       const result = await integrationsApiService.createToken(parsed.data.name);
-      this.revealedToken = result.plainTextToken ?? '';
-      if (this.revealedToken) {
-        await navigator.clipboard?.writeText(this.revealedToken).catch(() => undefined);
-      }
+      this.revealedToken = result.token;
       this.sheetOpen = false;
       toast.success('Access token created');
       await this.load();
@@ -72,6 +69,7 @@ export class IntegrationsService {
   async revoke(id: string): Promise<void> {
     try {
       await integrationsApiService.revokeToken(id);
+      this.revealedToken = '';
       this.tokens = this.tokens.filter((item) => item.id !== id);
       toast.success('Access token revoked');
     } catch (cause) {

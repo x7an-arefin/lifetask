@@ -48,6 +48,7 @@ export class TasksService {
   formEstimate = $state('');
   formProgress = $state(0);
   formPlannedDate = $state('');
+  formRecurrence = $state('');
   formScheduledDate = $state('');
 
   currentArea = $derived(this.areas.find((area) => area.id === this.selectedAreaId) ?? null);
@@ -205,6 +206,15 @@ export class TasksService {
   - @author arefin
   - @description Toggles completion state of a subtask
   */
+  async removeSubtask(taskId: string, id: string): Promise<void> {
+    try {
+      await tasksApiService.removeSubtask(id);
+      this.subtasksByTask[taskId] = this.subtasksByTask[taskId].filter(item => item.id !== id);
+    } catch {
+      toast.error('Unable to remove subtask');
+    }
+  }
+
   async toggleSubtask(taskId: string, subtask: TaskSubtaskItem): Promise<void> {
     try {
       const updated = await tasksApiService.toggleSubtask(subtask.id, !subtask.isCompleted);
@@ -240,6 +250,7 @@ export class TasksService {
             priority: 0,
             estimateMinutes: null,
             progressPercent: 0,
+            recurrenceRule: null,
             scheduledDate: null
           },
           this.items.length
@@ -393,6 +404,7 @@ export class TasksService {
     this.formEstimate = '';
     this.formProgress = 0;
     this.formPlannedDate = '';
+    this.formRecurrence = '';
     this.formScheduledDate = '';
     this.sheetOpen = true;
   }
@@ -414,6 +426,7 @@ export class TasksService {
     this.formEstimate = task.estimateMinutes !== null ? String(task.estimateMinutes) : '';
     this.formProgress = task.progressPercent;
     this.formPlannedDate = task.plannedDate ?? '';
+    this.formRecurrence = task.recurrenceRule ?? '';
     this.formScheduledDate = task.scheduledDate ?? '';
     this.sheetOpen = true;
   }
@@ -436,6 +449,7 @@ export class TasksService {
       priority: Number(this.formPriority) || 0,
       estimateMinutes: this.formEstimate.trim() ? Number(this.formEstimate) : null,
       progressPercent: Number(this.formProgress) || 0,
+      recurrenceRule: this.formRecurrence || null,
       scheduledDate: this.formScheduledDate || null
     });
     if (!parsed.success) {

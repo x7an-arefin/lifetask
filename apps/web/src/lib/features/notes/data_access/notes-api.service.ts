@@ -2,6 +2,19 @@ import { apiRequest, jsonBody } from '@core/services/api.service';
 import type { NotebookItem, RawNoteRecord } from './notes.model';
 
 export const notesApiService = {
+  async hasNotes(id: string): Promise<boolean> {
+    const result = await apiRequest<{ items: unknown[] }>(`/notes/search?notebookId=${id}&limit=1`);
+    return result.items.length > 0;
+  },
+
+  async renameNotebook(id: string, name: string): Promise<NotebookItem> {
+    return apiRequest(`/notebooks/${id}`, { method: 'PATCH', body: jsonBody({ name }) });
+  },
+
+  async removeNotebook(id: string): Promise<void> {
+    await apiRequest(`/notebooks/${id}`, { method: 'DELETE' });
+  },
+
   /**
   - @author arefin
   - @description Fetches all notebooks for organizing encrypted notes
@@ -22,6 +35,7 @@ export const notesApiService = {
         name,
         color,
         sortBy: 'updatedAt',
+        sortOrder: 0,
         sortOrderDir: 'desc',
         isPinLocked: false,
         pinHash: null,

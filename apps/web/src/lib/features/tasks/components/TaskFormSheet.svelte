@@ -5,6 +5,7 @@
   import { Label } from '@shared/ui/label';
   import { getTasksService } from '../data_access/tasks.service.svelte';
 
+  const frequencies = ['Daily', 'Weekly', 'Monthly', 'Yearly'];
   const service = getTasksService();
 </script>
 
@@ -136,5 +137,20 @@
       <Label for="task-defer">Defer Until Date</Label>
       <Input id="task-defer" type="date" bind:value={service.formScheduledDate} />
     </div>
+  </div>
+  <div class="flex flex-col gap-2">
+    <Label for="task-repeat">Repeat</Label>
+    <select id="task-repeat" bind:value={service.formRecurrence} class="h-10 rounded-lg border border-input bg-background px-3 text-sm">
+      <option value="">Does not repeat</option>
+      {#each frequencies as frequency}
+        <option value={'FREQ=' + frequency.toUpperCase()}>{frequency}</option>
+      {/each}
+      {#if service.formRecurrence && !frequencies.some(f => 'FREQ=' + f.toUpperCase() === service.formRecurrence)}
+        <option value={service.formRecurrence}>{service.formRecurrence}</option>
+      {/if}
+    </select>
+    {#if service.formRecurrence}
+      <p class="text-xs text-muted-foreground">Completing this task schedules the next one based on the deferred date, planned date, or today, in that order.</p>
+    {/if}
   </div>
 </FormSheet>

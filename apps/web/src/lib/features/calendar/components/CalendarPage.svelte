@@ -88,12 +88,13 @@
                   </div>
                 {/each}
                 {#each hourBlocks as block (block.id)}
-                  {@const swatch = getSwatchClasses(block.colorId)}
+                  {@const swatch = getSwatchClasses(block.color)}
                   <div class="flex items-center justify-between rounded-lg border px-3 py-2 text-xs {swatch.bgClass} {swatch.borderClass}">
                     <div class="flex items-center gap-2">
                       <Clock class="size-3.5 {swatch.textClass}" />
                       <span class="font-semibold text-foreground">{block.title}</span>
                       <span class="text-muted-foreground">({block.durationMinutes}m)</span>
+                      <button type="button" aria-label="Edit time block" class="text-primary hover:underline" onclick={() => service.openEdit(block)}>Edit</button>
                     </div>
                     <button
                       type="button"

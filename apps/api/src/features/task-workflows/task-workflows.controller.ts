@@ -1,3 +1,4 @@
+import { copySubtasks, scheduleSuccessor } from '../../core/task-recurrence.js'
 import type { Context } from 'hono'
 import { Controller, Ctx, Get, Post } from 'honestjs'
 import { controllerFail, controllerOk, LifecycleOrchestrator, type ControllerContext, type ControllerResult, type OperationDefinition } from '../../core/lifecycle/index.js'
@@ -48,7 +49,7 @@ import type {
 
 type Row = Record<string, unknown>
 
-const taskSelect = 'id, area_id, goal_id, title, status, motivation, eisenhower_quadrant, planned_date, priority, aged_from_at, estimate_minutes, progress_percent, scheduled_date, just_came_up, is_pinned, is_completed, completed_at, is_encrypted, sort_order, created_at'
+const taskSelect = 'id, updated_at, area_id, goal_id, title, status, motivation, eisenhower_quadrant, planned_date, priority, aged_from_at, estimate_minutes, progress_percent, scheduled_date, recurrence_rule, description, just_came_up, is_pinned, is_completed, completed_at, is_encrypted, sort_order, created_at'
 
 function toRankedTask(row: Row, nowMs: number): RankedTask & { sortOrder: number; createdAt: number } {
   const priority = readNumber(row.priority)
@@ -69,6 +70,9 @@ function toRankedTask(row: Row, nowMs: number): RankedTask & { sortOrder: number
     estimateMinutes: readNullableNumber(row.estimate_minutes),
     progressPercent: readNumber(row.progress_percent),
     scheduledDate: readNullableText(row.scheduled_date),
+    recurrenceRule: readNullableText(row.recurrence_rule),
+    updatedAt: readNumber(row.updated_at),
+    description: readNullableText(row.description),
     justCameUp: readFlag(row.just_came_up),
     isPinned,
     isCompleted: readFlag(row.is_completed),
@@ -798,7 +802,7 @@ export class TaskWorkflowsController {
   private async completeTask(context: ControllerContext<CompleteTaskInput>): Promise<ControllerResult<CompleteTaskOutput>> {
     const ownerId = context.principal?.userId
     if (!ownerId) return controllerFail('UNAUTHENTICATED', 'A valid session is required', 401)
-    const existingRes = await context.db.query<Row>('SELECT id, status FROM tasks WHERE id = ? AND owner_id = ?', [context.input.id, ownerId])
+    const existingRes = await context.db.query<Row>('SELECT id, status, is_completed, recurrence_rule, scheduled_date, planned_date FROM tasks WHERE id = ? AND owner_id = ?', [context.input.id, ownerId])
     if (!existingRes.rows[0]) return controllerFail('NOT_FOUND', 'Task not found', 404)
     const now = this.clock.now()
     const completed = context.input.completed
@@ -809,6 +813,14 @@ export class TaskWorkflowsController {
       'UPDATE tasks SET status = ?, is_completed = ?, completed_at = ?, progress_percent = ?, just_came_up = ?, updated_at = ? WHERE id = ? AND owner_id = ?',
       [nextStatus, completed, completedAt, progressPercent, false, now, context.input.id, ownerId]
     )
+    const task = existingRes.rows[0]
+    if (completed && !readFlag(task.is_completed)) {
+      await scheduleSuccessor(context.db, ownerId, context.input.id, now, {
+        recurrenceRule: readNullableText(task.recurrence_rule),
+        scheduledDate: readNullableText(task.scheduled_date),
+        plannedDate: readNullableText(task.planned_date)
+      })
+    }
     let completedFocusSessions = 0
     let completedTimeBlocks = 0
     if (completed) {
@@ -842,7 +854,7 @@ export class TaskWorkflowsController {
     if (!existing.rows[0]) return controllerFail('NOT_FOUND', 'Task not found', 404)
     const now = this.clock.now()
     await context.db.query(
-      'UPDATE tasks SET status = ?, scheduled_date = ?, just_came_up = ?, surfaced_at = NULL, updated_at = ? WHERE id = ? AND owner_id = ?',
+      'UPDATE tasks SET status = ?, scheduled_date = ?, recurrence_day = NULL, just_came_up = ?, surfaced_at = NULL, updated_at = ? WHERE id = ? AND owner_id = ?',
       ['later', context.input.scheduledDate, false, now, context.input.id, ownerId]
     )
     return controllerOk({ taskId: context.input.id, status: 'later', scheduledDate: context.input.scheduledDate, justCameUp: false })
@@ -896,34 +908,8 @@ export class TaskWorkflowsController {
         now
       ]
     )
-    const subtasksRes = await context.db.query<Row>(
-      'SELECT id, parent_subtask_id, title, sort_order, is_encrypted, encryption_nonce FROM task_subtasks WHERE task_id = ? AND owner_id = ? ORDER BY sort_order ASC, created_at ASC',
-      [context.input.id, ownerId]
-    )
-    const idMap = new Map<string, string>()
-    for (const sub of subtasksRes.rows) idMap.set(readText(sub.id), newId())
-    for (const sub of subtasksRes.rows) {
-      const oldParent = readNullableText(sub.parent_subtask_id)
-      const newParent = oldParent === null ? null : (idMap.get(oldParent) ?? null)
-      await context.db.query(
-        'INSERT INTO task_subtasks (id, owner_id, task_id, parent_subtask_id, title, is_completed, completed_at, sort_order, is_encrypted, encryption_nonce, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        [
-          idMap.get(readText(sub.id)) as string,
-          ownerId,
-          clonedId,
-          newParent,
-          readText(sub.title),
-          false,
-          null,
-          readNumber(sub.sort_order),
-          readFlag(sub.is_encrypted),
-          readNullableText(sub.encryption_nonce),
-          now,
-          now
-        ]
-      )
-    }
-    return controllerOk({ taskId: clonedId, sourceTaskId: context.input.id, duplicatedSubtasks: subtasksRes.rows.length })
+    const duplicatedSubtasks = await copySubtasks(context.db, ownerId, context.input.id, clonedId, now)
+    return controllerOk({ taskId: clonedId, sourceTaskId: context.input.id, duplicatedSubtasks })
   }
 
   private async surfaceDue(context: ControllerContext<SurfaceDueInput>): Promise<ControllerResult<SurfaceDueOutput>> {

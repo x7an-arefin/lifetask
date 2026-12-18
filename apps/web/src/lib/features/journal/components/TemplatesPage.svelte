@@ -32,7 +32,7 @@
   <div class="lg:col-span-5">
     <Card.Root>
       <Card.Header>
-        <Card.Title>Create Template</Card.Title>
+        <Card.Title>{service.editingTemplate ? 'Edit Template' : 'Create Template'}</Card.Title>
       </Card.Header>
       <Card.Content>
         <form onsubmit={(event) => service.createTemplate(event)} class="flex flex-col gap-4">
@@ -57,6 +57,9 @@
             {/if}
             Save Template
           </Button>
+          {#if service.editingTemplate}
+            <Button type="button" variant="ghost" onclick={() => { service.editingTemplate = null; service.newTemplateName = ''; service.newTemplatePrompt = ''; }}>Cancel</Button>
+          {/if}
         </form>
       </Card.Content>
     </Card.Root>
@@ -78,13 +81,14 @@
             <Card.Header class="pb-2">
               <div class="flex items-center justify-between">
                 <Card.Title>{tpl.name}</Card.Title>
-                <Button size="sm" variant="ghost" onclick={() => service.deleteTemplate(tpl.id)} aria-label="Delete template">
+                <Button size="sm" variant="ghost" aria-label="Edit template" onclick={() => { service.editingTemplate = tpl.id; service.newTemplateName = tpl.name; service.newTemplatePrompt = tpl.content; }}>Edit</Button>
+                <Button size="sm" variant="ghost" disabled={service.editingTemplate === tpl.id} onclick={() => service.deleteTemplate(tpl.id)} aria-label="Delete template">
                   <Trash2 class="size-4 text-destructive" />
                 </Button>
               </div>
             </Card.Header>
             <Card.Content>
-              <p class="whitespace-pre-wrap text-xs text-muted-foreground">{tpl.promptText}</p>
+              <p class="whitespace-pre-wrap text-xs text-muted-foreground">{tpl.content}</p>
             </Card.Content>
           </Card.Root>
         {/each}

@@ -154,7 +154,10 @@ const targets: Target[] = [
   }
 ]
 
-describe.each(targets.filter((target) => target.base !== undefined))('better auth on $name', (target) => {
+const configuredTargets = targets.filter((target) => target.base)
+if (!configuredTargets.length) it.skip('requires TEST_COCKROACHDB_URL or TEST_TIDB_URL', () => {})
+
+describe.each(configuredTargets)('better auth on $name', (target) => {
   let scratch: Scratch
   let running: Running
   let cookie = ''

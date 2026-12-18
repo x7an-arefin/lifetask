@@ -32,6 +32,6 @@ export interface JournalStats {
 export interface JournalTemplateItem {
   id: string;
   name: string;
-  promptText: string;
+  content: string;
   isDefault: boolean;
 }

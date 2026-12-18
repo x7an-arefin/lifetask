@@ -26,7 +26,7 @@ export interface TimeBlockItem {
   startMinute: number;
   durationMinutes: number;
   itemType: string;
-  colorId: string;
+  color: string;
 }
 
 export interface NextHabitCard {

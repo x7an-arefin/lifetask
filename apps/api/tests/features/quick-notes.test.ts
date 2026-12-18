@@ -18,6 +18,14 @@ describe('quick-notes feature', () => {
     await app.close()
   })
 
+  it('rejects stale revisions without overwriting a newer quick note', async () => {
+    const created = await app.send('POST', '/quick-notes', valid, alice)
+    const path = `/quick-notes/${created.body.data.id}`
+    expect((await app.send('PATCH', path, { content: 'newer', revision: 2 }, alice)).status).toBe(200)
+    expect((await app.send('PATCH', path, { content: 'stale', revision: 2 }, alice)).status).toBe(409)
+    expect((await app.send('GET', path, undefined, alice)).body.data).toMatchObject({ content: 'newer', revision: 2 })
+  })
+
   it('requires a session', async () => {
     const response = await app.send('GET', '/quick-notes')
     expect(response.status).toBe(401)

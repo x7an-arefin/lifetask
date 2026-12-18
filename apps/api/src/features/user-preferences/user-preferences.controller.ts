@@ -497,7 +497,7 @@ export class UserPreferencesController {
   private async updateUserPreference(context: ControllerContext<UpdateUserPreferenceInput>): Promise<ControllerResult<UserPreference>> {
     const existing = await findUserPreference(context.db, context.input.id)
     if (existing === null || !canAccess(context.principal, existing)) return notFound()
-    const now = this.clock.now()
+    const now = Math.max(this.clock.now(), existing.updatedAt + 1)
     await updateUserPreference(context.db, existing.id, context.input.changes, now)
     return controllerOk({ ...existing, ...withoutUndefined(context.input.changes), updatedAt: now })
   }

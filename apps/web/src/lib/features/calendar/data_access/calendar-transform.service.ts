@@ -13,8 +13,8 @@ export const calendarTransformService = {
       blockDate: values.blockDate,
       startMinute: values.startHour * 60 + values.startMinuteOffset,
       durationMinutes: values.durationMinutes,
-      colorId: values.colorId,
-      isAllDay: false,
+      color: values.colorId,
+      status: 'scheduled',
       isEncrypted: false,
       encryptionNonce: null
     };

@@ -506,7 +506,7 @@ export class TaskSubtasksController {
   private async updateTaskSubtask(context: ControllerContext<UpdateTaskSubtaskInput>): Promise<ControllerResult<TaskSubtask>> {
     const existing = await findTaskSubtask(context.db, context.input.id)
     if (existing === null || !canAccess(context.principal, existing)) return notFound()
-    const now = this.clock.now()
+    const now = Math.max(this.clock.now(), existing.updatedAt + 1)
     await updateTaskSubtask(context.db, existing.id, context.input.changes, now)
     return controllerOk({ ...existing, ...withoutUndefined(context.input.changes), updatedAt: now })
   }

@@ -3,6 +3,7 @@
   import Plus from '@lucide/svelte/icons/plus';
   import FileText from '@lucide/svelte/icons/file-text';
   import Pin from '@lucide/svelte/icons/pin';
+  import { vault } from '@core/vault/vault.svelte';
   import Share2 from '@lucide/svelte/icons/share-2';
   import Pencil from '@lucide/svelte/icons/pencil';
   import Trash2 from '@lucide/svelte/icons/trash-2';
@@ -121,7 +122,7 @@
                 <Button size="sm" variant="ghost" onclick={() => service.copyDeepLink(note.id)} title="Copy deep link">
                   <Link2 class="size-4" />
                 </Button>
-                <Button size="sm" variant="ghost" onclick={() => service.sharePublic(note.id)} title="Share public link">
+                <Button size="sm" variant="ghost" disabled={!!vault.record} onclick={() => service.sharePublic(note.id)} title={vault.record ? 'Sharing disabled for protected workspaces' : 'Share public link'}>
                   <Share2 class="size-4" />
                 </Button>
                 <Button size="sm" variant="ghost" onclick={() => service.openEdit(note)} title="Edit note">

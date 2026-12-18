@@ -532,7 +532,7 @@ export class GoalsController {
   private async updateGoal(context: ControllerContext<UpdateGoalInput>): Promise<ControllerResult<Goal>> {
     const existing = await findGoal(context.db, context.input.id)
     if (existing === null || !canAccess(context.principal, existing)) return notFound()
-    const now = this.clock.now()
+    const now = Math.max(this.clock.now(), existing.updatedAt + 1)
     await updateGoal(context.db, existing.id, context.input.changes, now)
     return controllerOk({ ...existing, ...withoutUndefined(context.input.changes), updatedAt: now })
   }

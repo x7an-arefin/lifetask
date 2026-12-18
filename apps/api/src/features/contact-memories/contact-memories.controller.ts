@@ -502,7 +502,7 @@ export class ContactMemoriesController {
   private async updateContactMemory(context: ControllerContext<UpdateContactMemoryInput>): Promise<ControllerResult<ContactMemory>> {
     const existing = await findContactMemory(context.db, context.input.id)
     if (existing === null || !canAccess(context.principal, existing)) return notFound()
-    const now = this.clock.now()
+    const now = Math.max(this.clock.now(), existing.updatedAt + 1)
     await updateContactMemory(context.db, existing.id, context.input.changes, now)
     return controllerOk({ ...existing, ...withoutUndefined(context.input.changes), updatedAt: now })
   }

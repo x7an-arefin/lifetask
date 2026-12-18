@@ -25,10 +25,18 @@
     "worker:build": "npm run worker:build --workspace lifetask-api",
     "worker:deploy": "npm run worker:deploy --workspace lifetask-api",
     "mcp:worker:build": "npm run build --workspace @lifetask/mcp-core && npm run build --workspace @lifetask/mcp-worker",
-    "mcp:worker:deploy": "npm run build --workspace @lifetask/mcp-core && npm run deploy --workspace @lifetask/mcp-worker"
+    "mcp:worker:deploy": "npm run build --workspace @lifetask/mcp-core && npm run deploy --workspace @lifetask/mcp-worker",
+    "test:live": "npm run build --workspace lifetask-api && npm run build --workspace @lifetask/mcp-core && node scripts/live-test.mjs",
+    "test:browser": "npm run build --workspace lifetask-api && npm run build --workspace @lifetask/mcp-core && npm run build --workspace lifetask-web && node scripts/live-test.mjs --browser",
+    "test:load": "npm run build --workspace lifetask-api && npm run build --workspace @lifetask/mcp-core && node scripts/live-test.mjs --load",
+    "test:bindings": "npm run build --workspace lifetask-api && node scripts/bindings.mjs",
+    "test:deployed": "node scripts/deployed.mjs"
   },
   "overrides": {
     "glob": "14.0.6",
     "minimatch": "11.0.8"
+  },
+  "devDependencies": {
+    "miniflare": "5.20261210.1"
   }
 }

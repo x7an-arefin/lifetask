@@ -38,9 +38,9 @@ export const peopleApiService = {
   - @description Logs a reconnection today and resets the contact's reconnect countdown
   */
   async reconnectToday(contactId: string): Promise<void> {
-    await apiRequest('/crm-actions/reconnect', {
+    await apiRequest(`/crm-actions/contacts/${contactId}/reconnect`, {
       method: 'POST',
-      body: jsonBody({ contactId })
+      body: jsonBody({})
     });
   },
 
@@ -74,6 +74,8 @@ export const peopleApiService = {
         contactId,
         content,
         memoryDate,
+        kind: 'memory',
+        isHappyMemory: false,
         isEncrypted: false,
         encryptionNonce: null
       })

@@ -74,6 +74,9 @@ export interface HabitMatrixGroup {
   habits: Array<{
     id: string
     name: string
+    updatedAt: number
+    description: string
+    timeNeededMinutes: number | null
     color: string
     period: string
     trackingMode: string

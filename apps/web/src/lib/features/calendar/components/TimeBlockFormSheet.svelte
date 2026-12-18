@@ -12,7 +12,7 @@
   bind:open={service.sheetOpen}
   title="Schedule Time Block"
   description="Reserve focused time on your daily timeline."
-  submitLabel="Add Time Block"
+  submitLabel={service.editing ? 'Save Time Block' : 'Add Time Block'}
   submitting={service.isSubmitting}
   onSubmit={(event) => service.submitForm(event)}
 >

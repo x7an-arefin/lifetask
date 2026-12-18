@@ -500,7 +500,7 @@ export class SyncDevicesController {
   private async updateSyncDevice(context: ControllerContext<UpdateSyncDeviceInput>): Promise<ControllerResult<SyncDevice>> {
     const existing = await findSyncDevice(context.db, context.input.id)
     if (existing === null || !canAccess(context.principal, existing)) return notFound()
-    const now = this.clock.now()
+    const now = Math.max(this.clock.now(), existing.updatedAt + 1)
     await updateSyncDevice(context.db, existing.id, context.input.changes, now)
     return controllerOk({ ...existing, ...withoutUndefined(context.input.changes), updatedAt: now })
   }

@@ -421,7 +421,7 @@ export class HabitAnalyticsController {
     const todayWeek = isoWeekKey(today)
     const groupRows = await context.db.query<Row>('SELECT id, name, color, is_collapsed FROM habit_groups WHERE owner_id = ? ORDER BY sort_order ASC, created_at ASC', [ownerId])
     const habitRows = await context.db.query<Row>(
-      'SELECT id, group_id, name, color, period, tracking_mode, target_count, polarity, days_of_week, scheduled_time, current_streak, record_streak, is_encrypted FROM habits WHERE owner_id = ? AND is_archived = ? ORDER BY sort_order ASC, created_at ASC',
+      'SELECT id, updated_at, group_id, name, description, time_needed_minutes, color, period, tracking_mode, target_count, polarity, days_of_week, scheduled_time, current_streak, record_streak, is_encrypted FROM habits WHERE owner_id = ? AND is_archived = ? ORDER BY sort_order ASC, created_at ASC',
       [ownerId, false]
     )
     const logRows = await context.db.query<Row>(
@@ -464,6 +464,9 @@ export class HabitAnalyticsController {
       const daysOfWeek = readText(row.days_of_week)
       const item = {
         id: hid,
+        updatedAt: readNumber(row.updated_at),
+        description: readNullableText(row.description) ?? '',
+        timeNeededMinutes: readNullableNumber(row.time_needed_minutes),
         name: readText(row.name),
         color: readText(row.color),
         period,

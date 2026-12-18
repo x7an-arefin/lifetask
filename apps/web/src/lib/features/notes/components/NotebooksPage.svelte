@@ -22,15 +22,18 @@
 <PageHeader
   eyebrow="NOTEBOOK FOLDERS"
   title="Notebooks"
-  description="Group encrypted notes by domain with independent sorting and optional PIN locks."
+  description="Group notes by domain. Legacy notebook PINs are not enforced."
 >
   {#snippet actions()}
     <form onsubmit={(event) => service.createNotebook(event)} class="flex items-center gap-2">
       <Input bind:value={service.newNotebookName} placeholder="New notebook name..." class="w-52" />
       <Button type="submit">
         <Plus class="size-4" />
-        Add
+        {service.editingNotebook ? 'Save' : 'Add'}
       </Button>
+      {#if service.editingNotebook}
+        <Button variant="ghost" type="button" onclick={() => { service.editingNotebook = null; service.newNotebookName = ''; }}>Cancel</Button>
+      {/if}
     </form>
   {/snippet}
 </PageHeader>
@@ -54,13 +57,19 @@
             {#if nb.isPinLocked}
               <Badge variant="secondary">
                 <Lock class="size-3" />
-                PIN Locked
+                Legacy PIN (not enforced)
               </Badge>
             {/if}
           </div>
         </Card.Header>
         <Card.Content class="flex items-center justify-between text-xs text-muted-foreground">
           <span>{count} {count === 1 ? 'note' : 'notes'}</span>
+          {#if !nb.isPinLocked && !service.editingNotebook}
+            <Button size="sm" variant="ghost" aria-label="Edit notebook" onclick={() => { service.editingNotebook = nb.id; service.newNotebookName = nb.name; }}>Rename</Button>
+            {#if !count}
+              <Button size="sm" variant="ghost" aria-label="Delete notebook" onclick={() => service.removeNotebook(nb.id)}>Delete</Button>
+            {/if}
+          {/if}
           <a href="/notes" class="font-medium text-primary hover:underline">Open Notes</a>
         </Card.Content>
       </Card.Root>

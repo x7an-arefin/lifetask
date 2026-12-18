@@ -2,6 +2,10 @@ import { apiRequest, jsonBody } from '@core/services/api.service';
 import type { CalendarEventItem, NextHabitCard, TimeBlockItem } from './calendar.model';
 
 export const calendarApiService = {
+  async updateTimeBlock(id: string, payload: Record<string, unknown>): Promise<void> {
+    await apiRequest(`/time-blocks/${id}`, { method: 'PATCH', body: jsonBody(payload) });
+  },
+
   /**
   - @author arefin
   - @description Fetches the unified daily schedule, external events, and Next Habit card
@@ -40,7 +44,7 @@ export const calendarApiService = {
   async trackHabit(habitId: string, status: 'completed' | 'skipped', logDate: string): Promise<void> {
     await apiRequest(`/habit-analytics/habits/${habitId}/track`, {
       method: 'POST',
-      body: jsonBody({ logDate, status, delta: 1 })
+      body: jsonBody({ logDate, skip: status === 'skipped', delta: 1 })
     });
   }
 };

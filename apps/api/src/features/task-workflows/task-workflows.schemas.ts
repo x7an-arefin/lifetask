@@ -97,6 +97,9 @@ export interface RankedTask {
   urgencyScore: number
   estimateMinutes: number | null
   progressPercent: number
+  recurrenceRule: string | null
+  updatedAt: number
+  description: string | null
   scheduledDate: string | null
   justCameUp: boolean
   isPinned: boolean

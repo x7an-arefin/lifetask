@@ -1,6 +1,7 @@
 <script lang="ts">
+  import Migration from "@core/vault/Migration.svelte";
   import { onMount } from 'svelte';
-  import ShieldCheck from '@lucide/svelte/icons/shield-check';
+  import {vault,lock} from '@core/vault/vault.svelte';
   import Calendar from '@lucide/svelte/icons/calendar';
   import Plus from '@lucide/svelte/icons/plus';
   import Trash2 from '@lucide/svelte/icons/trash-2';
@@ -10,7 +11,6 @@
   import { Input } from '@shared/ui/input';
   import { Label } from '@shared/ui/label';
   import { Switch } from '@shared/ui/switch';
-  import { Badge } from '@shared/ui/badge';
   import PageHeader from '@shared/components/PageHeader.svelte';
   import SkeletonGrid from '@shared/components/SkeletonGrid.svelte';
   import { SettingsService, setSettingsService } from '../data_access/settings.service.svelte';
@@ -25,15 +25,17 @@
 <PageHeader
   eyebrow="SECURITY & PREFERENCES"
   title="Settings"
-  description="Configure ADHD focus guardrails, PIN locks, sync modes, and read-only calendar feeds."
+  description="Configure ADHD focus guardrails, vault protection, and read-only calendar feeds."
 >
   {#snippet actions()}
-    <Badge variant="success">
-      <ShieldCheck class="size-3.5" />
-      END-TO-END ENCRYPTED
-    </Badge>
+    {#if vault.record}
+      <Button onclick={lock}>Lock vault</Button>
+    {:else}
+      <Button onclick={() => vault.setup=true}>Set up vault</Button>
+    {/if}
   {/snippet}
 </PageHeader>
+{#if vault.record}<Migration />{/if}
 
 {#if service.loading}
   <SkeletonGrid variant="cards" count={4} />
@@ -70,28 +72,8 @@
                 <Label for="pref-bell" class="cursor-pointer">Timer Completion Bell</Label>
                 <Switch id="pref-bell" bind:checked={service.preferences.timerBellEnabled} />
               </div>
-              <div class="flex items-center justify-between rounded-lg border border-border px-3 py-2.5">
-                <Label for="pref-journal-pin" class="cursor-pointer">Journal PIN Lock</Label>
-                <Switch id="pref-journal-pin" bind:checked={service.preferences.journalPinLocked} />
-              </div>
-              <div class="flex items-center justify-between rounded-lg border border-border px-3 py-2.5">
-                <Label for="pref-crm-pin" class="cursor-pointer">People PIN Lock</Label>
-                <Switch id="pref-crm-pin" bind:checked={service.preferences.contactsPinLocked} />
-              </div>
             </div>
-
-            <div class="flex flex-col gap-2">
-              <Label for="pref-sync">Sync Mode</Label>
-              <select
-                id="pref-sync"
-                bind:value={service.preferences.syncMode}
-                class="flex h-10 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <option value="cloud">Encrypted Cloud Sync</option>
-                <option value="self_hosted">Self-Hosted Docker Sync</option>
-                <option value="local_only">Local-Only Vault</option>
-              </select>
-            </div>
+            <p class="text-xs text-muted-foreground">Individual PIN switches are unavailable. Use the workspace vault to protect new sensitive text. Dates, metadata and existing plaintext are not protected by setup.</p>
 
             <div class="flex justify-end">
               <Button type="submit" disabled={service.savingPrefs}>

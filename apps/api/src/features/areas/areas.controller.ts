@@ -544,7 +544,7 @@ export class AreasController {
   private async updateArea(context: ControllerContext<UpdateAreaInput>): Promise<ControllerResult<Area>> {
     const existing = await findArea(context.db, context.input.id)
     if (existing === null || !canAccess(context.principal, existing)) return notFound()
-    const now = this.clock.now()
+    const now = Math.max(this.clock.now(), existing.updatedAt + 1)
     await updateArea(context.db, existing.id, context.input.changes, now)
     return controllerOk({ ...existing, ...withoutUndefined(context.input.changes), updatedAt: now })
   }

@@ -20,6 +20,7 @@ export class NotesService {
   formTagsText = $state('');
   formIsPinned = $state(false);
   formIsTemplate = $state(false);
+  editingNotebook = $state<string | null>(null);
   newNotebookName = $state('');
 
   filteredNotes = $derived.by(() => {
@@ -63,11 +64,29 @@ export class NotesService {
   - @author arefin
   - @description Creates a new notebook folder
   */
+  async removeNotebook(id: string): Promise<void> {
+    try {
+      const matches = await notesApiService.hasNotes(id);
+      if (matches) return void toast.error('Move notes out of this notebook first');
+      await notesApiService.removeNotebook(id);
+      this.notebooks = this.notebooks.filter(nb => nb.id !== id);
+    } catch {
+      toast.error('Unable to remove notebook');
+    }
+  }
+
   async createNotebook(event: SubmitEvent): Promise<void> {
     event.preventDefault();
     const name = this.newNotebookName.trim();
     if (!name) return;
     try {
+      if (this.editingNotebook) {
+        const updated = await notesApiService.renameNotebook(this.editingNotebook, name);
+        this.notebooks = this.notebooks.map(nb => nb.id === updated.id ? updated : nb);
+        this.editingNotebook = null;
+        this.newNotebookName = '';
+        return;
+      }
       const created = await notesApiService.createNotebook(name);
       this.notebooks = [...this.notebooks, created];
       this.newNotebookName = '';

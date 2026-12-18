@@ -2,6 +2,10 @@ import { apiRequest, jsonBody } from '@core/services/api.service';
 import type { JournalEntryItem, JournalStats, JournalTemplateItem } from './journal.model';
 
 export const journalApiService = {
+  async editTemplate(id: string, name: string, content: string): Promise<JournalTemplateItem> {
+    return apiRequest(`/journal-templates/${id}`, { method: 'PATCH', body: jsonBody({ name, content }) });
+  },
+
   /**
   - @author arefin
   - @description Fetches journal entries ordered chronologically
@@ -71,12 +75,12 @@ export const journalApiService = {
   - @author arefin
   - @description Creates a daily reflection prompt template
   */
-  async createTemplate(name: string, promptText: string): Promise<JournalTemplateItem> {
+  async createTemplate(name: string, content: string): Promise<JournalTemplateItem> {
     return apiRequest<JournalTemplateItem>('/journal-templates', {
       method: 'POST',
       body: jsonBody({
         name,
-        promptText,
+        content,
         isDefault: true,
         isEncrypted: false,
         encryptionNonce: null

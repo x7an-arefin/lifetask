@@ -55,16 +55,10 @@ export class SettingsService {
   async savePreferences(event: SubmitEvent): Promise<void> {
     event.preventDefault();
     this.savingPrefs = true;
-    const { id, ...rest } = this.preferences;
+    const { id, defaultTaskTimeBlockMinutes, defaultFocusMinutes, wipLimit, highlightNextUrgent, timerBellEnabled } = this.preferences;
     try {
       const saved = await settingsApiService.savePreferences(id, {
-        ...rest,
-        lightAccentColor: 'blue',
-        journalPinHash: null,
-        contactsPinHash: null,
-        syncServerUrl: null,
-        weatherLocation: null,
-        weatherUnit: 'celsius'
+        ...(id ? {defaultTaskTimeBlockMinutes, defaultFocusMinutes, wipLimit, highlightNextUrgent, timerBellEnabled} : { ...this.preferences, lightAccentColor: 'blue', weatherUnit: 'celsius' })
       });
       this.preferences = { ...this.preferences, ...saved };
       toast.success('Preferences saved');

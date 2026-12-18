@@ -532,7 +532,7 @@ export class CalendarConnectionsController {
   private async updateCalendarConnection(context: ControllerContext<UpdateCalendarConnectionInput>): Promise<ControllerResult<CalendarConnection>> {
     const existing = await findCalendarConnection(context.db, context.input.id)
     if (existing === null || !canAccess(context.principal, existing)) return notFound()
-    const now = this.clock.now()
+    const now = Math.max(this.clock.now(), existing.updatedAt + 1)
     await updateCalendarConnection(context.db, existing.id, context.input.changes, now)
     return controllerOk({ ...existing, ...withoutUndefined(context.input.changes), updatedAt: now })
   }
