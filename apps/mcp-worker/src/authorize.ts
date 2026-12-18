@@ -36,7 +36,7 @@ function htmlResponse(html: string, status = 200, extraHeaders?: Record<string, 
       'content-type': 'text/html; charset=utf-8',
       'cache-control': 'no-store',
       'x-frame-options': 'DENY',
-      'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'",
+      'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-ancestors 'none'",
       ...(extraHeaders ?? {})
     }
   })
@@ -206,7 +206,8 @@ export async function handleAuthorizeRequest(
         activeTab: 'signin'
       }),
       200,
-      { 'set-cookie': buildCsrfCookie(csrfToken, request.url) }
+      { 'set-cookie': buildCsrfCookie(csrfToken, request.url) },
+      oauthReq.redirectUri
     )
   }
 
@@ -240,7 +241,8 @@ export async function handleAuthorizeRequest(
         errorMessage: message
       }),
       status,
-      { 'set-cookie': buildCsrfCookie(freshCsrf, request.url) }
+      { 'set-cookie': buildCsrfCookie(freshCsrf, request.url) },
+      oauthReq.redirectUri
     )
   }
 
