@@ -1,5 +1,6 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
+  import { apiFetch } from '$lib/core/config/api';
   let mode = $state<'sign-in' | 'sign-up'>('sign-in');
   let name = $state('');
   let email = $state('');
@@ -16,7 +17,7 @@
     loading = true;
     error = '';
     try {
-      const response = await fetch(`/api/auth/${mode}/email`, { method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, password, ...(mode === 'sign-up' ? { name } : {}) }) });
+      const response = await apiFetch(`/api/auth/${mode}/email`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, password, ...(mode === 'sign-up' ? { name } : {}) }) });
       const body = await response.json().catch(() => null) as { message?: string; error?: { message?: string } } | null;
       if (!response.ok) throw new Error(body?.message ?? body?.error?.message ?? 'Please check your details and try again.');
       await goto('/tasks');

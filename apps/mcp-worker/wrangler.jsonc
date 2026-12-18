@@ -38,5 +38,34 @@
     "LIFETASK_API_URL": "http://localhost:8789",
     "LIFETASK_APP_NAME": "LifeTask",
     "MCP_OAUTH_REQUIRE_AUTH": "true"
+  },
+  "env": {
+    "production": {
+      "name": "lifetask-mcp",
+      "triggers": { "crons": [] },
+      "kv_namespaces": [
+        {
+          "binding": "OAUTH_KV",
+          "id": "2b28d563b0ed47f6b5fc03971e39b26c"
+        }
+      ],
+      "services": [
+        {
+          "binding": "LIFETASK_API",
+          "service": "lifetask-api"
+        }
+      ],
+      "vars": {
+        "MCP_SERVER_NAME": "lifetask-mcp",
+        "MCP_SERVER_VERSION": "0.1.0",
+        "MCP_SERVER_URL": "https://lifetask-mcp.x7an-arefin.workers.dev/mcp",
+        "MCP_TOOLSET_DEFAULT": "full",
+        "ALLOWED_HOSTNAMES": "lifetask-mcp.x7an-arefin.workers.dev",
+        "LIFETASK_API_URL": "https://lifetask-api.x7an-arefin.workers.dev",
+        "LIFETASK_USE_SERVICE_BINDING": "true",
+        "LIFETASK_APP_NAME": "LifeTask",
+        "MCP_OAUTH_REQUIRE_AUTH": "true"
+      }
+    }
   }
 }

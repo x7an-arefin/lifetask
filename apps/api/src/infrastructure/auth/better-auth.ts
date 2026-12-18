@@ -16,6 +16,7 @@ export interface BetterAuthSettings {
   database: unknown
   trustedOrigins: string[]
   secureCookies: boolean
+  cookieSameSite?: 'lax' | 'none'
 }
 
 const accessControl = createAccessControl({ ...defaultStatements, ...featureStatements })
@@ -51,8 +52,12 @@ export function createBetterAuth(settings: BetterAuthSettings) {
     advanced: {
       disableOriginCheck: false,
       disableCSRFCheck: false,
-      useSecureCookies: settings.secureCookies,
-      defaultCookieAttributes: { httpOnly: true, sameSite: 'lax', secure: settings.secureCookies },
+      useSecureCookies: settings.secureCookies || settings.cookieSameSite === 'none',
+      defaultCookieAttributes: {
+        httpOnly: true,
+        sameSite: settings.cookieSameSite ?? 'lax',
+        secure: settings.secureCookies || settings.cookieSameSite === 'none'
+      },
       ipAddress: { ipAddressHeaders: ['cf-connecting-ip', 'x-forwarded-for'] }
     },
     plugins: [admin({ ac: accessControl, roles, defaultRole: 'user', adminRoles: ['admin'] })]

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { apiFetch } from '../config/api';
   import { vault, configure, enter } from './vault.svelte';
   import { recoveryCode } from './crypto';
   let recovering = $state(false);
@@ -33,7 +34,7 @@
     }
   }
   async function logout() {
-    const response = await fetch('/api/auth/sign-out', {
+    const response = await apiFetch('/api/auth/sign-out', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: '{}'

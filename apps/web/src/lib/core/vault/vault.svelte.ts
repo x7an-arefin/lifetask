@@ -1,3 +1,4 @@
+import { apiFetch } from '../config/api';
 import { remember, recall, invalidate } from './cache';
 import { open, seal, unlock, prepare, type VaultRecord } from './crypto';
 
@@ -99,7 +100,7 @@ function storagePrefix() {
   return `lifetask:${vault.owner}:${vault.record?.publicKey}:`;
 }
 async function assertOwner() {
-  const response = await fetch('/api/auth/get-session', { cache: 'no-store' });
+  const response = await apiFetch('/api/auth/get-session', { cache: 'no-store' });
   if (!response.ok || (await response.json())?.user?.id !== vault.owner) {
     if (vault.record && !vault.locked) lock();
     throw Error('Sign in again');
@@ -111,7 +112,7 @@ export async function configure(password: string, recovery: string, oldRecovery?
   const body = await prepare(owner, password, recovery, prev ?? undefined, oldRecovery);
   await assertOwner();
   if (vault.owner !== owner || prev !== vault.record) throw Error('Account changed');
-  const response = await fetch('/user-vaults' + (prev ? `/${prev.id}` : ''), {
+  const response = await apiFetch('/user-vaults' + (prev ? `/${prev.id}` : ''), {
     method: prev ? 'PATCH' : 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -221,7 +222,7 @@ export async function checkVersion(path: string, init: RequestInit) {
   if (!key || !versions.has(path) || !['PATCH', 'DELETE'].includes(init.method ?? '')) return;
   const base = versions.get(path);
   init.headers = { ...init.headers, 'x-lifetask-version': String(base) };
-  const current = await fetch(path, {
+  const current = await apiFetch(path, {
     cache: 'no-store',
     headers: { 'x-lifetask-expected-owner': vault.owner }
   });
@@ -262,7 +263,7 @@ export async function review(entry: Pending) {
   await reveal('', draft);
   let current;
   if (entry.method !== 'POST') {
-    const response = await fetch(entry.path, {
+    const response = await apiFetch(entry.path, {
       cache: 'no-store',
       headers: { 'x-lifetask-expected-owner': vault.owner }
     });
@@ -281,7 +282,7 @@ export async function replay(entry: Pending, reviewedVersion?: number) {
     if (current && current.updatedAt !== reviewedVersion) throw Error('Record changed. Review again.');
     const body = entry.body ? JSON.parse(entry.body) : undefined;
     if (current && typeof current.revision === 'number' && body) body.revision = current.revision + 1;
-    const response = await fetch(entry.path, {
+    const response = await apiFetch(entry.path, {
       method: entry.method,
       headers: {
         'Content-Type': 'application/json',
@@ -316,7 +317,7 @@ export async function migrateLegacy(apply: boolean, progress: (text: string) => 
     for (let offset = 0; ; offset += 100) {
       check();
       progress(`Checking ${name} · ${count} ${apply ? 'encrypted' : 'eligible'}`);
-      const response = await fetch(`/${name}?limit=100&offset=${offset}`, { headers, cache: 'no-store' });
+      const response = await apiFetch(`/${name}?limit=100&offset=${offset}`, { headers, cache: 'no-store' });
       if (response.headers.get('x-lifetask-conditional-writes') !== '1') throw Error('Update API first');
       if (!response.ok) throw Error(`Could not scan ${name}`);
       const rows = (await response.json()).data.items;
@@ -355,10 +356,10 @@ export async function migrateLegacy(apply: boolean, progress: (text: string) => 
             body: JSON.stringify(patch)
           });
           check();
-          const saved = await fetch(path, init);
+          const saved = await apiFetch(path, init);
           if (!saved.ok) throw Error(`Stopped at ${name} (${saved.status})`);
           await invalidate();
-          const verified = await fetch(path, { headers, cache: 'no-store' });
+          const verified = await apiFetch(path, { headers, cache: 'no-store' });
           if (!verified.ok) throw Error('Verification failed');
           const current = (await verified.json()).data;
           for (const field of columns) {

@@ -1,3 +1,4 @@
+import { apiFetch } from '../config/api';
 import { cached, checkVersion, saveCache, protect, reveal, enqueue, hasVault, lock } from '../vault/vault.svelte';
 export type ApiEnvelope<T> = { data: T };
 
@@ -24,9 +25,8 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
   try {
     if (offline) throw new Error('Offline');
     await checkVersion(path, init);
-    response = await fetch(path, {
+    response = await apiFetch(path, {
       ...init,
-      credentials: 'include',
       headers: { ...(init.body ? { 'content-type': 'application/json' } : {}), ...init.headers }
     });
   } catch (cause) {

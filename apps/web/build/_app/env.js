@@ -1,0 +1,1 @@
+export const env={PUBLIC_API_URL:"https://lifetask-api.x7an-arefin.workers.dev"}

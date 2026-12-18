@@ -1,0 +1,1 @@
+import"./DZkKqgPr.js";import{s as o,r as s}from"./B72i7_Dd.js";import{I as a}from"./Rl8t3s7d.js";const r={name:"target",size:24,node:[["circle",{cx:"12",cy:"12",r:"10"}],["circle",{cx:"12",cy:"12",r:"6"}],["circle",{cx:"12",cy:"12",r:"2"}]]};r.node;var n=new Set(["$$slots","$$events","$$legacy"]);function m(e,c){let t=s(c,n);a(e,o(()=>t,{get icon(){return r}}))}export{m as T};

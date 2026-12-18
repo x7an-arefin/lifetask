@@ -1,0 +1,1 @@
+import{R as c,B as i,r as n,u,T as s,U as f,V as o}from"./dwqTSbXH.js";function m(a){let r=0,t=o(0),e;return()=>{c()&&(i(t),n(()=>(r===0&&(e=u(()=>a(()=>s(t)))),r+=1,()=>{f(()=>{r-=1,r===0&&(e==null||e(),e=void 0,s(t))})})))}}export{m as c};

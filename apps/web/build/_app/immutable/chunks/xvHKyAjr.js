@@ -1,0 +1,1 @@
+const i=globalThis.__sveltekit_i5qsmt.env,t=(i.PUBLIC_API_URL??"").replace(/\/+$/,"");function r(e){return!t||/^https?:\/\//i.test(e)?e:`${t}${e.startsWith("/")?e:`/${e}`}`}function s(e,n={}){return fetch(r(e),{credentials:"include",...n})}export{s as a};

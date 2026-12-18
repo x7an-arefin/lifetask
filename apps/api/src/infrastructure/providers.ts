@@ -1,6 +1,6 @@
 import type { Container } from 'honestjs'
 import { AppConfig } from '../core/config/app-config.js'
-import { trustedOrigins, type Env } from '../core/config/env.js'
+import { cookieSameSite, trustedOrigins, type Env } from '../core/config/env.js'
 import { AppLogger } from '../core/logging/logger.js'
 import { AuthenticationProvider } from '../core/ports/auth.js'
 import { BackgroundTasks } from '../core/ports/background.js'
@@ -87,7 +87,8 @@ function selectAuth(env: Env, database: DatabaseProvider): AuthenticationProvide
         secret: env.BETTER_AUTH_SECRET ?? '',
         database: database.authDatabase(),
         trustedOrigins: trustedOrigins(env),
-        secureCookies: env.APP_URL.startsWith('https://')
+        secureCookies: env.APP_URL.startsWith('https://'),
+        cookieSameSite: cookieSameSite(env)
       })
   }
 }

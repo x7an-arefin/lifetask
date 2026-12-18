@@ -56,19 +56,23 @@
       "r2_buckets": [{ "binding": "STORAGE", "bucket_name": "lifetask-api-files-staging" }]
     },
     "production": {
+      "name": "lifetask-api",
+      "triggers": { "crons": [] },
       "vars": {
         "NODE_ENV": "production",
         "APP_NAME": "lifetask-api",
-        "APP_URL": "https://api.example.com",
-        "CORS_ORIGINS": "https://app.example.com",
+        "APP_URL": "https://lifetask-api.x7an-arefin.workers.dev",
+        "CORS_ORIGINS": "https://lifetask-arefin.pages.dev",
         "DATABASE_PROVIDER": "d1",
         "AUTH_PROVIDER": "better-auth",
-        "EMAIL_PROVIDER": "plunk",
-        "STORAGE_PROVIDER": "r2",
+        "AUTH_COOKIE_SAMESITE": "none",
+        "EMAIL_PROVIDER": "disabled",
+        "STORAGE_PROVIDER": "b2",
+        "STORAGE_ENDPOINT": "https://s3.us-east-005.backblazeb2.com",
+        "STORAGE_REGION": "us-east-005",
         "MONITORING_PROVIDER": "none"
       },
-      "d1_databases": [{ "binding": "DB", "database_name": "lifetask-api-production", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations/sqlite" }],
-      "r2_buckets": [{ "binding": "STORAGE", "bucket_name": "lifetask-api-files-production" }]
+      "d1_databases": [{ "binding": "DB", "database_name": "lifetask-api-db", "database_id": "47890f83-f122-44e1-84f9-d061c382ff57", "migrations_dir": "migrations/sqlite" }]
     }
   }
 }

@@ -38,6 +38,7 @@ export const envSchema = z.object({
   DATABASE_MAX_RETRIES: int(3, 0),
   AUTH_PROVIDER: z.enum(['better-auth', 'mock']).default('better-auth'),
   AUTH_ALLOW_MOCK: flag,
+  AUTH_COOKIE_SAMESITE: z.enum(['lax', 'none']).optional(),
   BETTER_AUTH_SECRET: optionalText,
   INTERNAL_MCP_SECRET: optionalText,
   EMAIL_PROVIDER: z.enum(['plunk', 'console', 'disabled']).default('console'),
@@ -176,4 +177,12 @@ export function loadDatabaseEnv(source: Record<string, string | undefined>, runt
 
 export function trustedOrigins(env: Env): string[] {
   return Array.from(new Set([new URL(env.APP_URL).origin, ...env.CORS_ORIGINS.map((origin) => new URL(origin).origin)]))
+}
+
+export function cookieSameSite(env: Env): 'lax' | 'none' {
+  if (env.AUTH_COOKIE_SAMESITE) return env.AUTH_COOKIE_SAMESITE
+  if (!env.APP_URL.startsWith('https://')) return 'lax'
+  const apiHost = new URL(env.APP_URL).hostname.toLowerCase()
+  const hasCrossOrigin = env.CORS_ORIGINS.some((origin) => new URL(origin).hostname.toLowerCase() !== apiHost)
+  return hasCrossOrigin ? 'none' : 'lax'
 }
