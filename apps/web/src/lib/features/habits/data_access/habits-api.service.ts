@@ -1,13 +1,35 @@
 import { apiRequest, jsonBody } from '@core/services/api.service';
-import type { HabitGroupItem, WellbeingSummary } from './habits.model';
+import { todayIsoDate } from '@shared/formatters/date';
+import type { HabitItem, HabitGroupItem, WellbeingSummary } from './habits.model';
 
 export const habitsApiService = {
   /**
   - @author arefin
   - @description Fetches the multi-day habit matrix grouped by Habit Groups
   */
-  async getMatrix(days = 10): Promise<{ dates: string[]; groups: HabitGroupItem[] }> {
-    return apiRequest(`/habit-analytics/matrix?days=${days}`);
+  async getMatrix(days = 10, offset = 0): Promise<{ dates: string[]; groups: HabitGroupItem[] }> {
+    const today = todayIsoDate();
+    const dates = Array.from({ length: days }, (_, i) => {
+      const day = new Date(today);
+      day.setUTCDate(day.getUTCDate() - offset - days + 1 + i);
+      return day.toISOString().slice(0, 10);
+    });
+    type Row = Omit<HabitItem, 'period' | 'polarity' | 'logsByDate'> & {
+      period: string; polarity: string; logs: { logDate: string; count: number; status: string }[];
+    };
+    const result = await apiRequest<{ groups: { groupId: string | null; name: string; habits: Row[] }[] }>(
+      `/habit-analytics/matrix?startDate=${dates[0]}&endDate=${dates.at(-1)}&today=${today}`
+    );
+    return { dates, groups: result.groups.map(group => ({
+      id: group.groupId, name: group.name,
+      habits: group.habits.map(habit => ({
+        ...habit, groupId: group.groupId,
+        period: habit.period === 'week' ? 'weekly' : 'daily',
+        polarity: habit.polarity === 'bad' ? 'negative' : 'positive',
+        logsByDate: Object.fromEntries(habit.logs.map(log => [log.logDate, log]))
+      }))
+    })) };
+
   },
 
   /**
@@ -15,7 +37,16 @@ export const habitsApiService = {
   - @description Fetches comparative Mood, Energy, Stress, and Emotions analytics
   */
   async getWellbeingSummary(timeframe: string): Promise<WellbeingSummary> {
-    return apiRequest(`/habit-analytics/wellbeing/summary?timeframe=${encodeURIComponent(timeframe)}`);
+    type Metric = { currentAverage: number | null; deltaPercent: number | null };
+    const data = await apiRequest<{ mood: Metric; energy: Metric; stress: Metric; mostCommonEmotions: {slug: string; count: number}[] }>(
+      `/habit-analytics/wellbeing/summary?timeframe=${encodeURIComponent(timeframe)}`
+    );
+    return {
+      moodAverage: data.mood.currentAverage ?? 0, moodDeltaPercent: data.mood.deltaPercent ?? 0,
+      energyAverage: data.energy.currentAverage ?? 0, energyDeltaPercent: data.energy.deltaPercent ?? 0,
+      stressAverage: data.stress.currentAverage ?? 0, stressDeltaPercent: data.stress.deltaPercent ?? 0,
+      topEmotions: data.mostCommonEmotions.map(({slug, count}) => ({emotion: slug, count}))
+    };
   },
 
   /**
@@ -27,7 +58,6 @@ export const habitsApiService = {
       method: 'POST',
       body: jsonBody({
         logDate,
-        status: delta < 0 ? 'undo' : 'completed',
         delta
       })
     });

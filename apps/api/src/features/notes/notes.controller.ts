@@ -542,7 +542,7 @@ export class NotesController {
   private async updateNote(context: ControllerContext<UpdateNoteInput>): Promise<ControllerResult<Note>> {
     const existing = await findNote(context.db, context.input.id)
     if (existing === null || !canAccess(context.principal, existing)) return notFound()
-    const now = this.clock.now()
+    const now = Math.max(this.clock.now(), existing.updatedAt + 1)
     await updateNote(context.db, existing.id, context.input.changes, now)
     return controllerOk({ ...existing, ...withoutUndefined(context.input.changes), updatedAt: now })
   }

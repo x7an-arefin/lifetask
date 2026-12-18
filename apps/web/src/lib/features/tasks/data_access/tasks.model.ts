@@ -13,6 +13,7 @@ export const taskFormSchema = z.object({
   priority: z.number().int().min(-100).max(100).default(0),
   estimateMinutes: z.number().int().min(1).max(10080).nullable().default(null),
   progressPercent: z.number().int().min(0).max(100).default(0),
+  recurrenceRule: z.string().max(200).nullable().default(null),
   scheduledDate: z.string().nullable().default(null)
 });
 
@@ -40,6 +41,7 @@ export interface TaskItem {
   urgencyScore: number;
   estimateMinutes: number | null;
   progressPercent: number;
+  recurrenceRule: string | null;
   scheduledDate: string | null;
   justCameUp: boolean;
   isPinned: boolean;
@@ -61,6 +63,7 @@ export interface RawTaskRecord {
   urgencyScore?: number;
   estimateMinutes?: number | null;
   progressPercent?: number;
+  recurrenceRule?: string | null;
   scheduledDate?: string | null;
   justCameUp?: boolean;
   isPinned?: boolean;

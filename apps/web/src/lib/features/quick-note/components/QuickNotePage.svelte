@@ -15,10 +15,13 @@
 <PageHeader
   eyebrow="SCRATCHPAD & CLIPBOARD"
   title="Quick Note"
-  description="Always-on end-to-end encrypted scratchpad synced across all your devices."
+  description="A scratchpad saved to your workspace. Reload to see changes from other devices."
 >
   {#snippet actions()}
     <Badge variant="secondary">{workspace.quickNoteStatus}</Badge>
+    {#if workspace.quickNoteStatus === 'Save failed'}
+      <Button onclick={() => workspace.persistQuickNote()}>Retry save</Button>
+    {/if}
     <Button
       variant="outline"
       disabled={workspace.quickNoteSaving}
@@ -42,11 +45,12 @@
   <Card.Header class="border-b border-border/70 pb-4">
     <Card.Title class="flex items-center gap-2 text-sm">
       <StickyNote class="size-4 text-primary" />
-      Encrypted Scratchpad
+      Workspace Scratchpad
     </Card.Title>
   </Card.Header>
   <Card.Content class="pt-5">
     <Textarea
+      disabled={workspace.quickNoteStatus === 'Loading…'}
       value={workspace.quickNoteContent}
       oninput={(event) => workspace.scheduleQuickNoteSave(event.currentTarget.value)}
       placeholder="Jot down meeting snippets, phone numbers, or stray thoughts without breaking focus..."

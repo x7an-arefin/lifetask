@@ -42,7 +42,7 @@ export class CorsMiddleware implements IMiddleware {
       origin: (origin) => (origins.includes(origin) ? origin : null),
       credentials: true,
       allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-      allowHeaders: ['content-type', 'authorization', 'x-request-id', 'x-filename'],
+      allowHeaders: ['content-type', 'authorization', 'x-request-id', 'x-filename', 'x-lifetask-expected-owner', 'x-lifetask-version'],
       exposeHeaders: ['x-request-id', 'location'],
       maxAge: 600
     })

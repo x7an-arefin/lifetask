@@ -354,6 +354,7 @@ export async function setupMockApi(page: Page): Promise<void> {
     const path = url.pathname;
     const method = route.request().method();
 
+    if (path === '/user-vaults') return route.fulfill(envelope({ items: [] }));
     if (path.startsWith('/api/auth/get-session')) {
       return route.fulfill({
         status: 200,
@@ -445,21 +446,18 @@ export async function setupMockApi(page: Page): Promise<void> {
       );
     }
     if (path === '/habit-analytics/matrix') {
-      return route.fulfill(envelope({ dates: mockDates, groups: mockHabitGroups }));
+      return route.fulfill(envelope({ groups: mockHabitGroups.map(group => ({...group, groupId: group.id, habits: group.habits.map(habit => ({...habit, logs: Object.entries(habit.logsByDate).map(([logDate, log]) => ({logDate, ...log}))}))})) }));
     }
     if (path === '/habit-analytics/wellbeing/summary') {
       return route.fulfill(
         envelope({
-          moodAverage: 4.2,
-          moodDeltaPercent: 8,
-          energyAverage: 3.9,
-          energyDeltaPercent: 5,
-          stressAverage: 2.1,
-          stressDeltaPercent: -12,
-          topEmotions: [
-            { emotion: 'Calm', count: 9 },
-            { emotion: 'Focused', count: 7 },
-            { emotion: 'Grateful', count: 5 }
+          mood: { currentAverage: 4.2, deltaPercent: 8 },
+          energy: { currentAverage: 3.9, deltaPercent: 5 },
+          stress: { currentAverage: 2.1, deltaPercent: -12 },
+          mostCommonEmotions: [
+            { slug: 'Calm', count: 9 },
+            { slug: 'Focused', count: 7 },
+            { slug: 'Grateful', count: 5 }
           ]
         })
       );
@@ -493,7 +491,7 @@ export async function setupMockApi(page: Page): Promise<void> {
             {
               id: 'tpl-1',
               name: 'Evening Shutdown',
-              promptText: '1. What are you grateful for today?\n2. What is one happy memory to keep?',
+              content: '1. What are you grateful for today?\n2. What is one happy memory to keep?',
               isDefault: true
             }
           ]

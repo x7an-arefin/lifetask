@@ -139,6 +139,25 @@ describe('task-workflows lifecycle', () => {
     expect(next.body.data.areas[0].tasks.map((t: { id: string }) => t.id)).toContain(activeId)
   })
 
+  it.each([
+    ['FREQ=DAILY', '2028-02-28', '2028-02-29'],
+    ['weekly', '2027-12-28', '2028-01-04'],
+    ['RRULE:FREQ=MONTHLY', '2028-01-31', '2028-02-29'],
+    ['FREQ=YEARLY', '2028-02-29', '2029-02-28']
+  ])('schedules exactly one successor for %s across retries and reopening', async (recurrenceRule, scheduledDate, expected) => {
+    const areaId = await makeArea(app, alice)
+    const id = await makeTask(app, alice, areaId, { recurrenceRule, scheduledDate })
+    for (const completed of [true, true, false, true]) {
+      const result = await app.send('POST', `/task-workflows/tasks/${id}/complete`, { completed }, alice)
+      expect(result.status).toBe(200)
+      const list = await app.send('GET', '/tasks', undefined, alice)
+      expect(list.body.data.items).toHaveLength(2)
+      expect(list.body.data.items).toContainEqual(expect.objectContaining({
+        areaId, recurrenceRule, scheduledDate: expected, sourceId: id, isCompleted: false, progressPercent: 0
+      }))
+    }
+  })
+
   it('duplicates a task with subtasks, completes/reopens with focus and logbook sync', async () => {
     const areaId = await makeArea(app, alice)
     const taskId = await makeTask(app, alice, areaId, { title: 'Prepare deck', estimateMinutes: 45 })

@@ -391,9 +391,16 @@ export class QuickNotesController {
   private async updateQuickNote(context: ControllerContext<UpdateQuickNoteInput>): Promise<ControllerResult<QuickNote>> {
     const existing = await findQuickNote(context.db, context.input.id)
     if (existing === null || !canAccess(context.principal, existing)) return notFound()
-    const now = this.clock.now()
-    await updateQuickNote(context.db, existing.id, context.input.changes, now)
-    return controllerOk({ ...existing, ...withoutUndefined(context.input.changes), updatedAt: now })
+    const now = Math.max(this.clock.now(), existing.updatedAt + 1)
+    const changes = { ...context.input.changes }
+    if (changes.revision !== undefined && changes.revision !== existing.revision + 1) {
+      return controllerFail('CONFLICT', 'Quick note changed on another device', 409)
+    }
+    if (changes.content !== undefined) changes.revision = existing.revision + 1
+    if (!await updateQuickNote(context.db, existing.id, changes, now, existing.revision)) {
+      return controllerFail('CONFLICT', 'Quick note changed on another device', 409)
+    }
+    return controllerOk({ ...existing, ...withoutUndefined(changes), updatedAt: now })
   }
 
   private async deleteQuickNote(context: ControllerContext<QuickNoteIdInput>): Promise<ControllerResult<QuickNote>> {

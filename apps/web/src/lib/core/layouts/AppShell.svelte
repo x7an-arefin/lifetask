@@ -20,6 +20,7 @@
   import LayoutTemplate from '@lucide/svelte/icons/layout-template';
   import Sparkles from '@lucide/svelte/icons/sparkles';
   import Plug from '@lucide/svelte/icons/plug';
+  import {vault,lock} from '@core/vault/vault.svelte';
   import Settings from '@lucide/svelte/icons/settings';
   import Search from '@lucide/svelte/icons/search';
   import PanelLeftClose from '@lucide/svelte/icons/panel-left-close';
@@ -277,6 +278,9 @@
         <Settings class="size-4" />
       </a>
 
+      {#if vault.record}
+        <button class="text-xs text-primary" type="button" onclick={lock}>Lock</button>
+      {/if}
       <button
         type="button"
         onclick={() => workspace.signOut()}
@@ -345,7 +349,7 @@
         <div class="flex items-center justify-between border-t border-sidebar-border px-4 py-2.5 text-[11px] text-muted-foreground">
           <span class="inline-flex items-center gap-1.5 font-medium text-success">
             <ShieldCheck class="size-3.5" />
-            END-TO-END ENCRYPTED
+            LIFETASK
           </span>
           <span class="font-mono text-[10px]">v0.1</span>
         </div>
@@ -366,6 +370,7 @@
     </Sheet.Header>
     <div class="flex flex-1 flex-col gap-4 overflow-y-auto px-6 py-5">
       <Textarea
+        disabled={workspace.quickNoteStatus === 'Loading…'}
         value={workspace.quickNoteContent}
         oninput={(event) => workspace.scheduleQuickNoteSave(event.currentTarget.value)}
         placeholder="Capture stray thoughts, meeting notes, or a cross-device clipboard snippet..."
@@ -418,7 +423,7 @@
       {#if workspace.globalSearchBusy}
         <div class="flex items-center gap-2 py-6 text-sm text-muted-foreground">
           <LoaderCircle class="size-4 animate-spin" />
-          Searching encrypted records...
+          Searching workspace...
         </div>
       {:else if workspace.globalQuery.trim() && workspace.globalResults.length === 0}
         <p class="py-6 text-center text-sm text-muted-foreground">No matching items found.</p>

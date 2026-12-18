@@ -12,7 +12,7 @@
 <FormSheet
   bind:open={service.sheetOpen}
   title={service.editingId ? 'Edit Note' : 'Create Note'}
-  description="End-to-end encrypted Markdown note with tags, pinning, and template support."
+  description="Markdown note with tags, pinning, and template support."
   submitLabel={service.editingId ? 'Save Note' : 'Create Note'}
   submitting={service.isSubmitting}
   onSubmit={(event) => service.submitForm(event)}

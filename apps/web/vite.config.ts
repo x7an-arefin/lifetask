@@ -27,6 +27,7 @@ export default defineConfig({
       '/goals': apiProxy,
       '/habits': apiProxy,
       '/habit-logs': apiProxy,
+      '/habit-groups': apiProxy,
       '/habit-analytics': apiProxy,
       '/emotion-presets': apiProxy,
       '/time-blocks': apiProxy,

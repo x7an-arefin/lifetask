@@ -29,6 +29,7 @@ export class JournalService {
   formContent = $state('');
   formIsMemory = $state(false);
   formMemoryExcerpt = $state('');
+  editingTemplate = $state<string | null>(null);
   newTemplateName = $state('');
   newTemplatePrompt = $state('');
   selectedMonth = $state(todayIsoDate().slice(0, 7));
@@ -155,7 +156,7 @@ export class JournalService {
     this.formDate = date;
     this.formTitle = '';
     const defaultTpl = this.templates.find((t) => t.isDefault) ?? this.templates[0];
-    this.formContent = defaultTpl ? `${defaultTpl.promptText}\n\n` : '';
+    this.formContent = defaultTpl ? `${defaultTpl.content}\n\n` : '';
     this.formIsMemory = false;
     this.formMemoryExcerpt = '';
     this.sheetOpen = true;
@@ -239,11 +240,16 @@ export class JournalService {
     if (!this.newTemplateName.trim() || !this.newTemplatePrompt.trim()) return;
     this.isSubmitting = true;
     try {
-      const created = await journalApiService.createTemplate(
-        this.newTemplateName.trim(),
-        this.newTemplatePrompt.trim()
-      );
-      this.templates = [...this.templates, created];
+      const name = this.newTemplateName.trim();
+      const content = this.newTemplatePrompt.trim();
+      if (this.editingTemplate) {
+        const updated = await journalApiService.editTemplate(this.editingTemplate, name, content);
+        this.templates = this.templates.map(t => t.id === updated.id ? updated : t);
+        this.editingTemplate = null;
+      } else {
+        const created = await journalApiService.createTemplate(name, content);
+        this.templates = [...this.templates, created];
+      }
       this.newTemplateName = '';
       this.newTemplatePrompt = '';
       toast.success('Template saved');

@@ -2,6 +2,10 @@ import { apiRequest, jsonBody } from '@core/services/api.service';
 import type { DayTimelineData, RawTaskRecord, TaskSubtaskItem } from './tasks.model';
 
 export const tasksApiService = {
+  async removeSubtask(id: string): Promise<void> {
+    await apiRequest(`/task-subtasks/${id}`, { method: 'DELETE' });
+  },
+
   /**
   - @author arefin
   - @description Fetches prioritized tasks and WIP limit telemetry for an optional Area
@@ -64,7 +68,7 @@ export const tasksApiService = {
   - @description Marks a task as completed via the workflow completion endpoint
   */
   async complete(id: string): Promise<void> {
-    await apiRequest(`/task-workflows/tasks/${id}/complete`, { method: 'POST' });
+    await apiRequest(`/task-workflows/tasks/${id}/complete`, { method: 'POST', body: jsonBody({ completed: true }) });
   },
 
   /**
@@ -72,7 +76,7 @@ export const tasksApiService = {
   - @description Duplicates an existing task
   */
   async duplicate(id: string): Promise<RawTaskRecord> {
-    return apiRequest<RawTaskRecord>(`/task-workflows/tasks/${id}/duplicate`, { method: 'POST' });
+    return apiRequest<RawTaskRecord>(`/task-workflows/tasks/${id}/duplicate`, { method: 'POST', body: jsonBody({}) });
   },
 
   /**
@@ -160,8 +164,8 @@ export const tasksApiService = {
         blockDate,
         startMinute,
         durationMinutes: task.estimateMinutes ?? 60,
-        colorId: 'blue',
-        isAllDay: false,
+        color: 'blue',
+        status: 'scheduled',
         isEncrypted: false,
         encryptionNonce: null
       })
@@ -175,7 +179,7 @@ export const tasksApiService = {
   async trackNextHabit(habitId: string, status: 'completed' | 'skipped', date: string): Promise<void> {
     await apiRequest(`/habit-analytics/habits/${habitId}/track`, {
       method: 'POST',
-      body: jsonBody({ logDate: date, status, delta: 1 })
+      body: jsonBody({ logDate: date, skip: status === 'skipped', delta: 1 })
     });
   }
 };

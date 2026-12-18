@@ -266,6 +266,7 @@
                           <div class="mb-4 space-y-2">
                             <p class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Subtasks</p>
                             {#each subtasks as sub (sub.id)}
+                              <div class="flex items-center">
                               <button
                                 type="button"
                                 onclick={() => service.toggleSubtask(task.id, sub)}
@@ -284,6 +285,10 @@
                                   {sub.title}
                                 </span>
                               </button>
+                              <Button variant="ghost" size="sm" aria-label="Delete subtask" onclick={() => service.removeSubtask(task.id, sub.id)}>
+                                <Trash2 class="size-3.5" />
+                              </Button>
+                              </div>
                             {/each}
                             <form
                               onsubmit={(event) => {

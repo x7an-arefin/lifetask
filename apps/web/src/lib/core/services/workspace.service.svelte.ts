@@ -1,7 +1,7 @@
 import { createContext } from 'svelte';
 import { goto } from '$app/navigation';
 import { toast } from 'svelte-sonner';
-import { apiRequest, jsonBody } from './api.service';
+import { ApiError, apiRequest, jsonBody } from './api.service';
 
 export interface ActiveFocusSession {
   id: string;
@@ -32,7 +32,7 @@ export class WorkspaceService {
   quickNoteOpen = $state(false);
   quickNoteId = $state<string | null>(null);
   quickNoteContent = $state('');
-  quickNoteStatus = $state('Encrypted & synced');
+  quickNoteStatus = $state('Loading…');
   quickNoteSaving = $state(false);
   moodSheetOpen = $state(false);
   moodScore = $state(4);
@@ -121,7 +121,7 @@ export class WorkspaceService {
     const focusId = this.activeFocus.id;
     this.activeFocus = null;
     try {
-      await apiRequest(`/task-workflows/focus/${focusId}/complete`, { method: 'POST' });
+      await apiRequest(`/task-workflows/focus/${focusId}/complete`, { method: 'POST', body: jsonBody({}) });
       toast.success('Focus session completed');
       await this.loadOverview();
     } catch (cause) {
@@ -138,7 +138,7 @@ export class WorkspaceService {
     const focusId = this.activeFocus.id;
     this.activeFocus = null;
     try {
-      await apiRequest(`/task-workflows/focus/${focusId}/cancel`, { method: 'POST' });
+      await apiRequest(`/task-workflows/focus/${focusId}/cancel`, { method: 'POST', body: jsonBody({}) });
       toast.info('Focus timer cancelled');
       await this.loadOverview();
     } catch {
@@ -156,6 +156,7 @@ export class WorkspaceService {
         items?: Array<{ id: string; content: string; revision?: number }>;
       }>('/quick-notes?limit=1');
       const first = result.items?.[0];
+      this.quickNoteStatus = 'Ready';
       if (first) {
         this.quickNoteId = first.id;
         this.quickNoteContent = first.content ?? '';
@@ -184,23 +185,25 @@ export class WorkspaceService {
   - @description Saves the Quick Note scratchpad immediately
   */
   async persistQuickNote(): Promise<void> {
+    if (this.quickNoteSaving) return;
+    const content = this.quickNoteContent;
+    const revision = this.quickNoteId ? this.quickNoteRevision + 1 : 1;
     this.quickNoteSaving = true;
     try {
-      this.quickNoteRevision += 1;
       if (this.quickNoteId) {
         await apiRequest(`/quick-notes/${this.quickNoteId}`, {
           method: 'PATCH',
           body: jsonBody({
-            content: this.quickNoteContent,
-            revision: this.quickNoteRevision
+            content,
+            revision
           })
         });
       } else {
         const created = await apiRequest<{ id: string }>('/quick-notes', {
           method: 'POST',
           body: jsonBody({
-            content: this.quickNoteContent,
-            revision: this.quickNoteRevision,
+            content,
+            revision,
             lastPromotedTarget: null,
             lastPromotedId: null,
             lastPromotedAt: null,
@@ -210,11 +213,15 @@ export class WorkspaceService {
         });
         this.quickNoteId = created.id;
       }
-      this.quickNoteStatus = 'Saved privately';
-    } catch {
-      this.quickNoteStatus = 'Save failed';
+      this.quickNoteRevision = revision;
+      this.quickNoteStatus = 'Saved';
+    } catch (error) {
+      this.quickNoteStatus = error instanceof ApiError && error.code === 'QUEUED' ? 'Pending review' : error instanceof ApiError && error.status === 409
+        ? 'Conflict: copy your draft before reloading'
+        : 'Save failed';
     } finally {
       this.quickNoteSaving = false;
+      if (content !== this.quickNoteContent) this.scheduleQuickNoteSave(this.quickNoteContent);
     }
   }
 
@@ -223,7 +230,12 @@ export class WorkspaceService {
   - @description Promotes the active Quick Note into a permanent Note or Journal entry
   */
   async promoteQuickNote(target: 'note' | 'journal'): Promise<void> {
-    if (!this.quickNoteContent.trim()) {
+    if (!['Saved', 'Ready'].includes(this.quickNoteStatus)) {
+      toast.error('Save the quick note before promoting it');
+      return;
+    }
+    const content = this.quickNoteContent;
+    if (!content.trim()) {
       toast.error('Write something in Quick Note first');
       return;
     }
@@ -234,14 +246,16 @@ export class WorkspaceService {
         body: jsonBody({
           target,
           title: this.quickNoteContent.split('\n')[0].slice(0, 80) || 'Quick Note',
-          clearAfterPromote: false
+          clearAfter: false
         })
       });
+      this.quickNoteRevision += 1;
       toast.success(target === 'note' ? 'Promoted to Notes' : 'Promoted to Journal');
     } catch (cause) {
       toast.error(cause instanceof Error ? cause.message : 'Unable to promote Quick Note');
     } finally {
       this.quickNoteSaving = false;
+      if (content !== this.quickNoteContent) this.scheduleQuickNoteSave(this.quickNoteContent);
     }
   }
 
@@ -288,14 +302,14 @@ export class WorkspaceService {
     this.moodSaving = true;
     const today = new Date().toISOString().slice(0, 10);
     try {
-      await apiRequest('/habit-analytics/wellbeing', {
+      await apiRequest('/habit-analytics/wellbeing/upsert', {
         method: 'POST',
         body: jsonBody({
           checkinDate: today,
           moodScore: this.moodScore,
           energyScore: this.energyScore,
           stressScore: this.stressScore,
-          emotions: this.moodEmotions,
+          emotionsJson: JSON.stringify(this.moodEmotions),
           note: this.moodNote.trim() || null
         })
       });
@@ -380,8 +394,12 @@ export class WorkspaceService {
   - @description Signs out of the current session and redirects to sign-in
   */
   async signOut(): Promise<void> {
-    await fetch('/api/auth/sign-out', { method: 'POST', credentials: 'include' }).catch(() => undefined);
-    await goto('/signin');
+    try {
+      await apiRequest('/api/auth/sign-out', { method: 'POST', body: jsonBody({}) });
+      await goto('/signin', { replaceState: true, invalidateAll: true });
+    } catch {
+      toast.error('Sign out failed. Please try again.');
+    }
   }
 }
 

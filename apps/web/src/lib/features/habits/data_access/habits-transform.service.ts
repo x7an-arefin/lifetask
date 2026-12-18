@@ -14,8 +14,8 @@ export const habitsTransformService = {
       period: values.period === 'weekly' ? 'week' : 'day',
       trackingMode: values.trackingMode === 'many_times' ? 'many_times' : 'once',
       targetCount: values.targetCount,
-      polarity: values.polarity,
-      daysOfWeek: '127',
+      polarity: values.polarity === 'negative' ? 'bad' : 'positive',
+      daysOfWeek: 'mon,tue,wed,thu,fri,sat,sun',
       scheduledTime: values.scheduledTime?.trim() || null,
       timeNeededMinutes: values.timeNeededMinutes,
       reminderTimesJson: null,
@@ -40,7 +40,7 @@ export const habitsTransformService = {
       period: values.period === 'weekly' ? 'week' : 'day',
       trackingMode: values.trackingMode === 'many_times' ? 'many_times' : 'once',
       targetCount: values.targetCount,
-      polarity: values.polarity,
+      polarity: values.polarity === 'negative' ? 'bad' : 'positive',
       scheduledTime: values.scheduledTime?.trim() || null,
       timeNeededMinutes: values.timeNeededMinutes
     };

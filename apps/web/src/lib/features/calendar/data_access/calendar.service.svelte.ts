@@ -18,6 +18,7 @@ export class CalendarService {
   loading = $state(true);
   isSubmitting = $state(false);
   sheetOpen = $state(false);
+  editing = $state<TimeBlockItem | null>(null);
   formTitle = $state('');
   formStartHour = $state(9);
   formDuration = $state(60);
@@ -45,7 +46,17 @@ export class CalendarService {
   - @author arefin
   - @description Opens the right-side sheet to schedule a new time block
   */
+  openEdit(block: TimeBlockItem): void {
+    this.editing = block;
+    this.formTitle = block.title ?? '';
+    this.formStartHour = Math.floor(block.startMinute / 60);
+    this.formDuration = block.durationMinutes;
+    this.formColor = block.color;
+    this.sheetOpen = true;
+  }
+
   openCreate(hour = 9): void {
+    this.editing = null;
     this.formTitle = '';
     this.formStartHour = hour;
     this.formDuration = 60;
@@ -63,7 +74,7 @@ export class CalendarService {
       title: this.formTitle,
       blockDate: this.selectedDate,
       startHour: Number(this.formStartHour),
-      startMinuteOffset: 0,
+      startMinuteOffset: (this.editing?.startMinute ?? 0) % 60,
       durationMinutes: Number(this.formDuration),
       colorId: this.formColor
     });
@@ -73,9 +84,13 @@ export class CalendarService {
     }
     this.isSubmitting = true;
     try {
-      await calendarApiService.createTimeBlock(
-        calendarTransformService.toCreatePayload(parsed.data)
-      );
+      const payload = calendarTransformService.toCreatePayload(parsed.data);
+      if (this.editing) {
+        const { title, startMinute, durationMinutes, color } = payload;
+        await calendarApiService.updateTimeBlock(this.editing.id, { title, startMinute, durationMinutes, color });
+      } else {
+        await calendarApiService.createTimeBlock(payload);
+      }
       this.sheetOpen = false;
       toast.success('Time block scheduled');
       await this.load();

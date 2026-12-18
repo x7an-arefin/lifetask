@@ -28,6 +28,7 @@ export const tasksTransformService = {
       urgencyScore: raw.urgencyScore ?? raw.priority ?? 0,
       estimateMinutes: raw.estimateMinutes ?? null,
       progressPercent: raw.progressPercent ?? 0,
+      recurrenceRule: raw.recurrenceRule ?? null,
       scheduledDate: raw.scheduledDate ?? null,
       justCameUp: raw.justCameUp ?? false,
       isPinned: raw.isPinned ?? false,
@@ -63,7 +64,7 @@ export const tasksTransformService = {
       isPinned: false,
       isCompleted: false,
       completedAt: null,
-      recurrenceRule: null,
+      recurrenceRule: values.recurrenceRule,
       source: null,
       sourceId: null,
       sortOrder,
@@ -89,6 +90,7 @@ export const tasksTransformService = {
       priority: values.priority,
       estimateMinutes: values.estimateMinutes,
       progressPercent: values.progressPercent,
+      recurrenceRule: values.recurrenceRule,
       scheduledDate: values.scheduledDate || null
     };
   },

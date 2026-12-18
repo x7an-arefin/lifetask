@@ -1,3 +1,4 @@
+import { scheduleSuccessor } from '../../core/task-recurrence.js'
 import { preSearchTasks } from './tasks.pre.js'
 import { searchTasksPost } from './tasks.post.js'
 import { searchTasks } from './tasks.repository.js'
@@ -680,9 +681,15 @@ export class TasksController {
   private async updateTask(context: ControllerContext<UpdateTaskInput>): Promise<ControllerResult<Task>> {
     const existing = await findTask(context.db, context.input.id)
     if (existing === null || !canAccess(context.principal, existing)) return notFound()
-    const now = this.clock.now()
+    const now = Math.max(this.clock.now(), existing.updatedAt + 1)
     await updateTask(context.db, existing.id, context.input.changes, now)
-    return controllerOk({ ...existing, ...withoutUndefined(context.input.changes), updatedAt: now })
+    const updated = { ...existing, ...withoutUndefined(context.input.changes), updatedAt: now }
+    const resetAnchor = updated.scheduledDate !== existing.scheduledDate || updated.recurrenceRule !== existing.recurrenceRule
+    if (resetAnchor) await context.db.query('UPDATE tasks SET recurrence_day = NULL WHERE id = ?', [existing.id])
+    if (!existing.isCompleted && updated.isCompleted) {
+      await scheduleSuccessor(context.db, existing.ownerId, existing.id, now, updated, resetAnchor)
+    }
+    return controllerOk(updated)
   }
 
   private async deleteTask(context: ControllerContext<TaskIdInput>): Promise<ControllerResult<Task>> {

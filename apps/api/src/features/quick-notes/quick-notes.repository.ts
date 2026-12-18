@@ -62,7 +62,7 @@ export async function listQuickNotes(db: SqlExecutor, ownerId: string | null, li
   return result.rows.map(toQuickNote)
 }
 
-export async function updateQuickNote(db: SqlExecutor, id: string, changes: QuickNoteChanges, updatedAt: number): Promise<void> {
+export async function updateQuickNote(db: SqlExecutor, id: string, changes: QuickNoteChanges, updatedAt: number, expectedRevision: number): Promise<boolean> {
   const assignments: string[] = []
   const values: SqlValue[] = []
   for (const [key, column] of Object.entries(attributeColumns)) {
@@ -72,8 +72,9 @@ export async function updateQuickNote(db: SqlExecutor, id: string, changes: Quic
     values.push(value)
   }
   assignments.push('updated_at = ?')
-  values.push(updatedAt, id)
-  await db.query(`UPDATE quick_notes SET ${assignments.join(', ')} WHERE id = ?`, values)
+  values.push(updatedAt, id, expectedRevision)
+  const result = await db.query(`UPDATE quick_notes SET ${assignments.join(', ')} WHERE id = ? AND revision = ?`, values)
+  return result.rowCount !== 0
 }
 
 export async function deleteQuickNote(db: SqlExecutor, id: string): Promise<void> {

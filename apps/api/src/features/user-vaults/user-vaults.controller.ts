@@ -11,7 +11,7 @@ import { deleteUserVault, findUserVault, insertUserVault, listUserVaults, update
 import type { ListUserVaultsInput, UserVault, UserVaultAttributes, UserVaultIdInput, UserVaultList, UpdateUserVaultInput } from './user-vaults.schemas.js'
 
 function canAccess(principal: Principal | null, userVault: UserVault): principal is Principal {
-  return principal !== null && (userVault.ownerId === principal.userId || principal.roles.includes('admin'))
+  return principal !== null && userVault.ownerId === principal.userId
 }
 
 function notFound<T>(): ControllerResult<T> {
@@ -403,7 +403,7 @@ export class UserVaultsController {
   private async listUserVaults(context: ControllerContext<ListUserVaultsInput>): Promise<ControllerResult<UserVault[]>> {
     const principal = context.principal
     if (principal === null) return controllerFail('UNAUTHENTICATED', 'A valid session is required', 401)
-    const ownerId = principal.roles.includes('admin') ? null : principal.userId
+    const ownerId = principal.userId
     return controllerOk(await listUserVaults(context.db, ownerId, context.input.limit, context.input.offset))
   }
 
@@ -417,6 +417,7 @@ export class UserVaultsController {
     const principal = context.principal
     if (principal === null) return controllerFail('UNAUTHENTICATED', 'A valid session is required', 401)
     const now = this.clock.now()
+    if ((await listUserVaults(context.db, principal.userId, 1, 0)).length) return controllerFail('CONFLICT', 'Vault already configured', 409)
     const userVault: UserVault = { ...context.input, id: newId(), ownerId: principal.userId, createdAt: now, updatedAt: now }
     await insertUserVault(context.db, userVault)
     return controllerOk(userVault)
@@ -425,7 +426,7 @@ export class UserVaultsController {
   private async updateUserVault(context: ControllerContext<UpdateUserVaultInput>): Promise<ControllerResult<UserVault>> {
     const existing = await findUserVault(context.db, context.input.id)
     if (existing === null || !canAccess(context.principal, existing)) return notFound()
-    const now = this.clock.now()
+    const now = Math.max(this.clock.now(), existing.updatedAt + 1)
     await updateUserVault(context.db, existing.id, context.input.changes, now)
     return controllerOk({ ...existing, ...withoutUndefined(context.input.changes), updatedAt: now })
   }

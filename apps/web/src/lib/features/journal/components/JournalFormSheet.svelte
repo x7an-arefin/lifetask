@@ -12,7 +12,7 @@
 <FormSheet
   bind:open={service.sheetOpen}
   title={service.editingId ? 'Edit Journal Entry' : 'New Journal Entry'}
-  description="Private end-to-end encrypted reflection synchronized with your daily mood."
+  description="Reflection synchronized with your daily mood."
   submitLabel={service.editingId ? 'Save Entry' : 'Save Reflection'}
   submitting={service.isSubmitting}
   onSubmit={(event) => service.submitForm(event)}

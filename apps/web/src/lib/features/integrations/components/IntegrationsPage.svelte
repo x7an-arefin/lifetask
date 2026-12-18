@@ -48,7 +48,7 @@
 
 {#if service.revealedToken}
   <div class="mb-6 rounded-xl border border-success/40 bg-success/10 p-4 text-sm">
-    <p class="font-semibold text-success">New Access Token (copied to clipboard):</p>
+    <p class="font-semibold text-success">New access token — copy it now. It will not be shown again:</p>
     <code class="mt-1 block break-all font-mono text-xs text-foreground">{service.revealedToken}</code>
   </div>
 {/if}

@@ -7,18 +7,18 @@ export const integrationsApiService = {
   - @description Lists personal API and automation access tokens
   */
   async listTokens(): Promise<AccessTokenItem[]> {
-    const response = await apiRequest<{ items?: AccessTokenItem[] }>('/access-tokens?limit=50');
-    return response.items ?? [];
+    const response = await apiRequest<{ items?: (AccessTokenItem & {isRevoked: boolean})[] }>('/access-tokens?limit=50');
+    return (response.items ?? []).filter(token => !token.isRevoked);
   },
 
   /**
   - @author arefin
   - @description Creates a new personal access token for Zapier, Shortcuts, or REST API
   */
-  async createToken(name: string): Promise<{ token: AccessTokenItem; plainTextToken?: string }> {
-    return apiRequest('/access-tokens', {
+  async createToken(name: string): Promise<{ token: string }> {
+    return apiRequest('/integrations/tokens', {
       method: 'POST',
-      body: jsonBody({ name, scopesJson: '["*"]' })
+      body: jsonBody({ name })
     });
   },
 
@@ -27,7 +27,7 @@ export const integrationsApiService = {
   - @description Revokes an access token permanently
   */
   async revokeToken(id: string): Promise<void> {
-    await apiRequest(`/access-tokens/${id}`, { method: 'DELETE' });
+    await apiRequest(`/integrations/tokens/${id}/revoke`, { method: 'POST' });
   },
 
   /**

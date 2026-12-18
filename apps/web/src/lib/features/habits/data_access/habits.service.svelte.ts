@@ -37,7 +37,7 @@ export class HabitsService {
     this.loading = true;
     try {
       const [matrix, summary] = await Promise.all([
-        habitsApiService.getMatrix(10),
+        habitsApiService.getMatrix(10, this.windowOffset),
         this.timeframe === 'none'
           ? Promise.resolve(null)
           : habitsApiService.getWellbeingSummary(this.timeframe).catch(() => null)

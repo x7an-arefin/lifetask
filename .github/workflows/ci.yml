@@ -40,5 +40,45 @@ jobs:
         run: npm run build
       - name: Build the MCP worker (wrangler dry run)
         run: npm run mcp:worker:build
+      - name: Check Svelte components
+        run: npm run web:check
+      - name: Live API and full MCP suite
+        run: npm run test:live
+      - name: Compact MCP suite
+        run: node scripts/live-test.mjs --compact
+      - name: Concurrent tenant smoke test
+        run: node scripts/live-test.mjs --load
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Built frontend against real API and MCP
+        run: node scripts/live-test.mjs --browser
+      - name: Vault, offline recovery and SQLite restore
+        run: node scripts/live-test.mjs --browser --vault
+      - name: Mobile Chromium vault
+        run: node scripts/live-test.mjs --browser --vault --mobile
+      - name: Local D1 migrations and R2 binding
+        run: node scripts/bindings.mjs
       - name: Dependency audit
         run: npm audit --omit=dev --audit-level=high
+
+  browsers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, webkit]
+    env:
+      BROWSER_ENGINE: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npm run test:browser
+      - run: node scripts/live-test.mjs --browser --vault

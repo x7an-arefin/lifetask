@@ -524,7 +524,7 @@ export class HabitLogsController {
   private async updateHabitLog(context: ControllerContext<UpdateHabitLogInput>): Promise<ControllerResult<HabitLog>> {
     const existing = await findHabitLog(context.db, context.input.id)
     if (existing === null || !canAccess(context.principal, existing)) return notFound()
-    const now = this.clock.now()
+    const now = Math.max(this.clock.now(), existing.updatedAt + 1)
     await updateHabitLog(context.db, existing.id, context.input.changes, now)
     return controllerOk({ ...existing, ...withoutUndefined(context.input.changes), updatedAt: now })
   }

@@ -49,6 +49,25 @@ describe('user-vaults feature', () => {
     expect(missing.status).toBe(404)
   })
 
+  it('rejects a queued write after an account switch', async () => {
+    const stale = { ...bob, 'x-lifetask-expected-owner': 'alice' }
+    expect((await app.send('POST', '/user-vaults', valid, stale)).status).toBe(401)
+    expect((await app.send('GET', '/user-vaults', undefined, bob)).body.data.items).toEqual([])
+  })
+
+  it('keeps wrapped keys owner-only and prevents ambiguous duplicate vaults', async () => {
+    const first = await app.send('POST', '/user-vaults', valid, alice)
+    expect(first.status).toBe(201)
+    expect((await app.send('POST', '/user-vaults', valid, alice)).status).toBe(409)
+    const admin = { ...bob, 'x-mock-roles': 'admin' }
+    const path = `/user-vaults/${first.body.data.id}`
+    expect((await app.send('GET', path, undefined, admin)).status).toBe(404)
+    expect((await app.send('PATCH', path, changes, admin)).status).toBe(404)
+    expect((await app.send('DELETE', path, undefined, admin)).status).toBe(404)
+    expect((await app.send('GET', '/user-vaults', undefined, admin)).body.data.items).toEqual([])
+    expect((await app.send('GET', path, undefined, alice)).status).toBe(200)
+  })
+
   it('rejects invalid input without writing', async () => {
     const response = await app.send('POST', '/user-vaults', invalid, alice)
     expect(response.status).toBe(400)
