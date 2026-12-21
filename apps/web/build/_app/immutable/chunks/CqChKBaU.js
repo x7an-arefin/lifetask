@@ -1,1 +1,0 @@
-import"./DeOfFsLh.js";import{s as t,r as n}from"./BPyE2ylR.js";import{I as p}from"./DLcmiC95.js";const e={name:"check",size:24,node:[["path",{d:"M20 6 9 17l-5-5"}]]};e.node;var a=new Set(["$$slots","$$events","$$legacy"]);function $(o,s){let r=n(s,a);p(o,t(()=>r,{get icon(){return e}}))}export{$ as C};

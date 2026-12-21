@@ -202,7 +202,7 @@
   });
 </script>
 
-<div class="min-h-screen overflow-x-hidden bg-background text-foreground">
+<div class="min-h-screen overflow-x-clip bg-background text-foreground">
   <header class="sticky top-0 z-30 flex h-14 w-full items-center justify-between gap-1.5 border-b border-border bg-card/95 px-2.5 backdrop-blur-md sm:gap-3 sm:px-4">
     <div class="flex min-w-0 shrink-0 items-center gap-2 sm:gap-3">
       <button
@@ -388,7 +388,7 @@
     <aside
       aria-label="Module navigation"
       aria-hidden={!workspace.sidebarOpen}
-      class="fixed top-14 bottom-0 left-0 z-40 shrink-0 overflow-hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width,transform,opacity] duration-200 lg:sticky lg:top-14 lg:z-20 lg:h-[calc(100vh-3.5rem)] {workspace.sidebarOpen
+      class="fixed top-14 bottom-0 left-0 z-40 shrink-0 overflow-hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width,transform,opacity] duration-200 lg:sticky lg:top-14 lg:z-20 lg:h-[calc(100vh-3.5rem)] lg:self-start {workspace.sidebarOpen
         ? 'w-[23rem] max-w-[90vw] translate-x-0 opacity-100 lg:w-[23rem]'
         : 'invisible w-[23rem] max-w-[90vw] -translate-x-full pointer-events-none opacity-0 lg:w-0 lg:translate-x-0 lg:border-r-0'}"
     >
