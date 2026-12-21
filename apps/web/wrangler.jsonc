@@ -1,0 +1,12 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "lifetask-arefin",
+  "pages_build_output_dir": "./build",
+  "compatibility_date": "2026-12-21",
+  "services": [
+    {
+      "binding": "LIFETASK_API",
+      "service": "lifetask-api"
+    }
+  ]
+}

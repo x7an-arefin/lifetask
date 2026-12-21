@@ -1,1 +1,0 @@
-import{a as e,j as s}from"./CIPQTJEh.js";const o={async list(){return(await e("/areas?limit=100")).items??[]},async create(a){return e("/areas",{method:"POST",body:s(a)})},async update(a,r){return e(`/areas/${a}`,{method:"PATCH",body:s(r)})},async remove(a){await e(`/areas/${a}`,{method:"DELETE"})}};export{o as a};
