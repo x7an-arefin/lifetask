@@ -25,6 +25,7 @@ On Cloudflare Workers set non-secret values under `vars` in `wrangler.jsonc` and
 | `DATABASE_MAX_RETRIES` | 3 | Transaction retries after serialization failures or write conflicts. |
 | `AUTH_PROVIDER` | better-auth | `better-auth` or `mock`. |
 | `AUTH_ALLOW_MOCK` | false | Second switch required for `mock`; only honoured in development and test. |
+| `AUTH_COOKIE_SAMESITE` | automatic | Optional `lax` or `none` cookie policy. Defaults to `none` for cross-origin HTTPS deployments and `lax` otherwise. |
 | `BETTER_AUTH_SECRET` | none | Signing secret, at least 32 characters. Secret. |
 | `INTERNAL_MCP_SECRET` | none | Optional shared HMAC secret (32+ chars) for internal `mcp-worker` service-principal headers. Secret. |
 | `EMAIL_PROVIDER` | console | `plunk`, `console` or `disabled`. `console` is refused in production. |
