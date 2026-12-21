@@ -206,8 +206,7 @@ export async function handleAuthorizeRequest(
         activeTab: 'signin'
       }),
       200,
-      { 'set-cookie': buildCsrfCookie(csrfToken, request.url) },
-      oauthReq.redirectUri
+      { 'set-cookie': buildCsrfCookie(csrfToken, request.url) }
     )
   }
 
@@ -241,8 +240,7 @@ export async function handleAuthorizeRequest(
         errorMessage: message
       }),
       status,
-      { 'set-cookie': buildCsrfCookie(freshCsrf, request.url) },
-      oauthReq.redirectUri
+      { 'set-cookie': buildCsrfCookie(freshCsrf, request.url) }
     )
   }
 
