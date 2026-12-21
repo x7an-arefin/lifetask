@@ -1,16 +1,42 @@
 import { apiRequest, jsonBody } from '@core/services/api.service';
 import type { NotebookItem, RawNoteRecord } from './notes.model';
 
+export interface PublicNoteSnapshot {
+  id: string;
+  noteId: string;
+  shareSlug: string;
+  title: string;
+  content: string;
+  isActive: boolean;
+  publishedAt: number;
+  updatedAt: number;
+}
+
 export const notesApiService = {
+  /**
+  - @author arefin
+  - @description Checks whether a notebook currently contains any notes
+  */
   async hasNotes(id: string): Promise<boolean> {
     const result = await apiRequest<{ items: unknown[] }>(`/notes/search?notebookId=${id}&limit=1`);
     return result.items.length > 0;
   },
 
-  async renameNotebook(id: string, name: string): Promise<NotebookItem> {
-    return apiRequest(`/notebooks/${id}`, { method: 'PATCH', body: jsonBody({ name }) });
+  /**
+  - @author arefin
+  - @description Updates the name and accent color of a notebook folder
+  */
+  async renameNotebook(id: string, name: string, color?: string): Promise<NotebookItem> {
+    return apiRequest(`/notebooks/${id}`, {
+      method: 'PATCH',
+      body: jsonBody({ name, ...(color ? { color } : {}) })
+    });
   },
 
+  /**
+  - @author arefin
+  - @description Deletes an empty notebook folder
+  */
   async removeNotebook(id: string): Promise<void> {
     await apiRequest(`/notebooks/${id}`, { method: 'DELETE' });
   },
@@ -86,12 +112,52 @@ export const notesApiService = {
 
   /**
   - @author arefin
-  - @description Generates a read-only public web link for a note
+  - @description Publishes an unlisted read-only web snapshot of a note and returns its share slug
   */
-  async createPublicShare(noteId: string): Promise<{ slug: string }> {
-    return apiRequest<{ slug: string }>('/shared-notes', {
+  async createPublicShare(
+    noteId: string,
+    title: string,
+    content: string
+  ): Promise<{ id: string; slug: string }> {
+    const result = await apiRequest<{ id: string; shareSlug: string }>('/shared-notes/publish', {
       method: 'POST',
-      body: jsonBody({ noteId, isActive: true, expiresAt: null })
+      body: jsonBody({ noteId, title, content, expiresAt: null })
+    });
+    return { id: result.id, slug: result.shareSlug };
+  },
+
+  /**
+  - @author arefin
+  - @description Revokes an active public note share link by share record ID
+  */
+  async revokePublicShare(shareId: string): Promise<void> {
+    await apiRequest(`/shared-notes/${shareId}/revoke`, { method: 'POST', body: jsonBody({}) });
+  },
+
+  /**
+  - @author arefin
+  - @description Fetches a public read-only shared note snapshot by its unlisted slug
+  */
+  async getPublicShare(slug: string): Promise<PublicNoteSnapshot> {
+    return apiRequest<PublicNoteSnapshot>(`/shared-notes/${encodeURIComponent(slug)}`);
+  },
+
+  /**
+  - @author arefin
+  - @description Creates a new editable note pre-filled from a saved note template
+  */
+  async createFromTemplate(
+    templateId: string,
+    notebookId?: string | null,
+    title?: string
+  ): Promise<RawNoteRecord> {
+    return apiRequest<RawNoteRecord>('/shared-notes/from-template', {
+      method: 'POST',
+      body: jsonBody({
+        templateId,
+        ...(notebookId ? { notebookId } : {}),
+        ...(title ? { title } : {})
+      })
     });
   }
 };

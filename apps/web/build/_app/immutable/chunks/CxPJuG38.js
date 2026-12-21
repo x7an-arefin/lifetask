@@ -1,1 +1,0 @@
-import"./DZkKqgPr.js";import{s as r,r as a}from"./B72i7_Dd.js";import{I as n}from"./Rl8t3s7d.js";const e={name:"flame",size:24,node:[["path",{d:"M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"}]]};e.node;var p=new Set(["$$slots","$$events","$$legacy"]);function l(o,s){let t=a(s,p);n(o,r(()=>t,{get icon(){return e}}))}export{l as F};

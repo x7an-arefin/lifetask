@@ -6,7 +6,7 @@ export type WorkflowType =
   | 'priority_list'
   | 'plan_your_days'
   | 'must_should_want'
-  | 'eisenhower';
+  | 'eisenhower_matrix';
 
 export const WORKFLOW_OPTIONS: Array<{ value: WorkflowType; label: string; description: string }> = [
   { value: 'now_later', label: 'Now / Later', description: 'Low-stress daily execution with collapsible backlog' },
@@ -14,7 +14,7 @@ export const WORKFLOW_OPTIONS: Array<{ value: WorkflowType; label: string; descr
   { value: 'priority_list', label: 'Priority List', description: 'Single flat list sorted by Age + Priority' },
   { value: 'plan_your_days', label: 'Plan Your Days', description: 'Date-organized Today, Tomorrow, and Upcoming buckets' },
   { value: 'must_should_want', label: 'Must / Should / Want', description: 'Obligation tiers to eliminate decision fatigue' },
-  { value: 'eisenhower', label: 'Eisenhower Matrix', description: 'Urgent vs Important strategic 4-quadrant triage' }
+  { value: 'eisenhower_matrix', label: 'Eisenhower Matrix', description: 'Urgent vs Important strategic 4-quadrant triage' }
 ];
 
 export const areaFormSchema = z.object({
@@ -27,7 +27,7 @@ export const areaFormSchema = z.object({
     'priority_list',
     'plan_your_days',
     'must_should_want',
-    'eisenhower'
+    'eisenhower_matrix'
   ]).default('now_later'),
   wipLimit: z.number().int().min(0).max(500).nullable().default(null),
   showBadgeCount: z.boolean().default(true)

@@ -1,24 +1,37 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import Plus from '@lucide/svelte/icons/plus';
-  import KeyRound from '@lucide/svelte/icons/key-round';
   import Download from '@lucide/svelte/icons/download';
-  import Trash2 from '@lucide/svelte/icons/trash-2';
-  import Mail from '@lucide/svelte/icons/mail';
-  import Webhook from '@lucide/svelte/icons/webhook';
-  import Smartphone from '@lucide/svelte/icons/smartphone';
+  import KeyRound from '@lucide/svelte/icons/key-round';
   import LoaderCircle from '@lucide/svelte/icons/loader-circle';
-  import * as Card from '@shared/ui/card';
-  import { Button } from '@shared/ui/button';
-  import { Badge } from '@shared/ui/badge';
-  import PageHeader from '@shared/components/PageHeader.svelte';
+  import Mail from '@lucide/svelte/icons/mail';
+  import Plus from '@lucide/svelte/icons/plus';
+  import Smartphone from '@lucide/svelte/icons/smartphone';
+  import Trash2 from '@lucide/svelte/icons/trash-2';
+  import Webhook from '@lucide/svelte/icons/webhook';
   import EmptyState from '@shared/components/EmptyState.svelte';
+  import PageHeader from '@shared/components/PageHeader.svelte';
   import SkeletonGrid from '@shared/components/SkeletonGrid.svelte';
   import { formatDaysAgo } from '@shared/formatters/date';
+  import * as AlertDialog from '@shared/ui/alert-dialog';
+  import { Badge } from '@shared/ui/badge';
+  import { Button } from '@shared/ui/button';
+  import * as Card from '@shared/ui/card';
   import { IntegrationsService, setIntegrationsService } from '../data_access/integrations.service.svelte';
   import TokenFormSheet from './TokenFormSheet.svelte';
 
   const service = setIntegrationsService(new IntegrationsService());
+  let revokingId = $state<string | null>(null);
+
+  /**
+  - @author arefin
+  - @description Confirms revocation of a personal access token and resets dialog state
+  */
+  async function confirmRevoke(): Promise<void> {
+    if (!revokingId) return;
+    const id = revokingId;
+    revokingId = null;
+    await service.revoke(id);
+  }
 
   onMount(() => {
     service.load();
@@ -122,7 +135,12 @@
           </div>
           <div class="flex items-center gap-2">
             <Badge variant="secondary">Active</Badge>
-            <Button size="sm" variant="ghost" onclick={() => service.revoke(token.id)} aria-label="Revoke token">
+            <Button
+              size="sm"
+              variant="ghost"
+              onclick={() => (revokingId = token.id)}
+              aria-label="Revoke token"
+            >
               <Trash2 class="size-4 text-destructive" />
             </Button>
           </div>
@@ -131,5 +149,18 @@
     </Card.Content>
   </Card.Root>
 {/if}
+
+<AlertDialog.Root open={revokingId !== null} onOpenChange={(open) => { if (!open) revokingId = null; }}>
+  <AlertDialog.Content>
+    <AlertDialog.Title>Revoke Access Token?</AlertDialog.Title>
+    <AlertDialog.Description>
+      Any integrations or scripts using this token will lose write access immediately.
+    </AlertDialog.Description>
+    <div class="mt-5 flex justify-end gap-2">
+      <AlertDialog.Cancel>Cancel</AlertDialog.Cancel>
+      <AlertDialog.Action onclick={confirmRevoke}>Revoke Token</AlertDialog.Action>
+    </div>
+  </AlertDialog.Content>
+</AlertDialog.Root>
 
 <TokenFormSheet />

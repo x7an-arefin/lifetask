@@ -76,16 +76,19 @@ export async function browserSuite({ origin, startWorker, rpc, db, dir, restore 
       await submit()
       await expect(text(value)).toBeVisible()
     }
-    const remove = async (kind, value) => {
+    const remove = async (kind, value, confirmLabel) => {
       await click('Delete ' + kind)
+      if (confirmLabel) await click(confirmLabel)
       await expect(text(value)).toHaveCount(0)
     }
     await create('areas', 'New Area', 'area-name', 'QA Space')
     await edit('area', 'area-name', 'Main Space')
     const areaId = (await get('/areas')).items[0].id
     await create('tasks', 'New Task', 'task-title', 'Browser Task', async () => {
-      await page.selectOption('#task-repeat', 'FREQ=DAILY')
-      await fill('task-planned', '2027-03-10')
+      await page.locator('#task-repeat').click()
+      await page.getByRole('option', { name: /Daily/i }).click()
+      await page.locator('#task-planned').click()
+      await page.getByLabel('Exact date').fill('2027-03-10')
     })
     const task = (await get('/tasks')).items[0]
     const tool = async (name, args) => JSON.parse((await rpc('tools/call', { name, arguments: args })).content[0].text)
@@ -99,8 +102,9 @@ export async function browserSuite({ origin, startWorker, rpc, db, dir, restore 
     await expect.poll(async () => (await get('/task-subtasks')).items[0]?.isCompleted).toBe(true)
     await remove('subtask', 'Small step')
     await edit('task', 'task-title', 'Revised Task', async () => {
-      await expect(page.locator('#task-repeat')).toHaveValue('FREQ=DAILY')
-      await page.selectOption('#task-repeat', 'FREQ=WEEKLY')
+      await expect(page.locator('#task-repeat')).toContainText('Daily')
+      await page.locator('#task-repeat').click()
+      await page.getByRole('option', { name: /^Weekly/i }).click()
     })
     await click('Complete task')
     await expect
@@ -111,12 +115,12 @@ export async function browserSuite({ origin, startWorker, rpc, db, dir, restore 
     await text('MCP task').click()
     await remove('task', 'MCP task')
     console.log('Task CRUD, recurrence and bidirectional MCP OK')
-    for (const [route, open, id, kind, body] of [
-      ['goals', 'New Goal', 'goal-title', 'goal'],
-      ['habits', 'New Habit', 'habit-name', 'habit'],
-      ['notes', 'New Note', 'note-title', 'note', 'note-content'],
-      ['journal', 'New Entry', 'journal-title', 'entry', 'journal-content'],
-      ['people', 'Add Person', 'person-first', 'contact'],
+    for (const [route, open, id, kind, body, confirmDelete] of [
+      ['goals', 'New Goal', 'goal-title', 'goal', undefined, 'Keep Tasks Only'],
+      ['habits', 'New Habit', 'habit-name', 'habit', undefined, 'Delete Habit'],
+      ['notes', 'New Note', 'note-title', 'note', 'note-content', 'Delete Note'],
+      ['journal', 'New Entry', 'journal-title', 'entry', 'journal-content', 'Delete Entry'],
+      ['people', 'Add Person', 'person-first', 'contact', undefined, 'Delete Contact'],
     ]) {
       const value = 'Test' + kind
       await create(route, open, id, value, body ? () => fill(body, 'Sample body') : undefined)
@@ -125,7 +129,7 @@ export async function browserSuite({ origin, startWorker, rpc, db, dir, restore 
         await expect.poll(async () => (await get('/habit-logs')).items.length).toBe(1)
       }
       await edit(kind, id, value + 'Changed')
-      await remove(kind, value + 'Changed')
+      await remove(kind, value + 'Changed', confirmDelete)
       console.log(kind, 'CRUD OK')
     }
     await create('calendar', 'New Block', 'block-title', 'Test block')
@@ -137,6 +141,7 @@ export async function browserSuite({ origin, startWorker, rpc, db, dir, restore 
     await submit()
     await expect.poll(async () => (await get('/wellbeing-checkins')).items[0]?.note).toBe('Good day')
     await page.goto('/notebooks')
+    await click('New Notebook')
     await page.getByPlaceholder('New notebook name...').fill('Travel')
     await submit()
     await text('Travel').waitFor()
@@ -144,8 +149,9 @@ export async function browserSuite({ origin, startWorker, rpc, db, dir, restore 
     await page.getByPlaceholder('New notebook name...').fill('Trips')
     await submit()
     await text('Trips').waitFor()
-    await remove('notebook', 'Trips')
+    await remove('notebook', 'Trips', 'Delete Notebook')
     await page.goto('/journal/templates')
+    await click('New Template')
     await fill('tpl-name', 'Weekly')
     await fill('tpl-prompt', 'How was the week?')
     await submit()
@@ -158,15 +164,17 @@ export async function browserSuite({ origin, startWorker, rpc, db, dir, restore 
     await submit()
     await text('Temporary').waitFor()
     await click('Revoke token')
+    await click('Revoke Token')
     await expect(text('Temporary')).toHaveCount(0)
     await page.goto('/quick-note')
-    await page.locator('textarea:visible').fill('Session A')
+    await page.locator('#quick-note-editor').fill('Session A')
     await expect.poll(async () => (await get('/quick-notes')).items[0]?.content).toBe('Session A')
     console.log('Calendar, mood, notebooks, templates, token and quick note OK')
     await page.goto('/settings')
     await fill('pref-focus', '31')
     await click('Save Preferences')
     await expect.poll(async () => (await get('/user-preferences')).items[0]?.defaultFocusMinutes).toBe(31)
+    await click('Add Calendar Feed')
     await page.getByPlaceholder('Calendar name (e.g., Work)').fill('QA feed')
     await page.getByPlaceholder('https://.../calendar.ics').fill('https://example.invalid/calendar.ics')
     await click('Connect Read-Only Feed')
@@ -179,11 +187,11 @@ export async function browserSuite({ origin, startWorker, rpc, db, dir, restore 
     await auth(other)
     other.on('pageerror', (e) => errors.push(e.message))
     await other.goto('/quick-note')
-    const draft = other.locator('textarea:visible')
-    await expect(draft).toHaveValue('Session A')
+    const draft = other.locator('#quick-note-editor')
+    await expect(draft).toHaveText('Session A')
     await page.goto('/quick-note')
-    const primary = page.locator('textarea:visible')
-    await expect(primary).toHaveValue('Session A')
+    const primary = page.locator('#quick-note-editor')
+    await expect(primary).toHaveText('Session A')
     await context.setOffline(true)
     await primary.fill('Offline draft')
     await button('Retry save').waitFor()
@@ -197,14 +205,14 @@ export async function browserSuite({ origin, startWorker, rpc, db, dir, restore 
     await draft.fill('Stale update')
     assert.equal((await staleSave).status(), 409)
     await other.getByText('Conflict: copy your draft before reloading').waitFor()
-    await expect(draft).toHaveValue('Stale update')
+    await expect(draft).toHaveText('Stale update')
     await other.reload()
-    await expect(draft).toHaveValue('Offline draft')
+    await expect(draft).toHaveText('Offline draft')
     console.log('Two sessions, offline retry, stale edit protection OK')
     await click('Promote to Note')
     await expect.poll(async () => (await get('/notes')).items[0]?.content).toBe('Offline draft')
     await page.goto('/areas')
-    await remove('area', 'Main Space')
+    await remove('area', 'Main Space', 'Delete Area')
     await vaultSync(page, other)
     const sql = new DatabaseSync(db)
     try {

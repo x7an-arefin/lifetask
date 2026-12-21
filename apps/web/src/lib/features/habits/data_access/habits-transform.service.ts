@@ -7,7 +7,7 @@ export const habitsTransformService = {
   */
   toCreatePayload(values: HabitFormValues, sortOrder: number): Record<string, unknown> {
     return {
-      groupId: null,
+      groupId: values.groupId || null,
       name: values.name.trim(),
       description: values.description?.trim() || null,
       color: values.color,
@@ -15,7 +15,7 @@ export const habitsTransformService = {
       trackingMode: values.trackingMode === 'many_times' ? 'many_times' : 'once',
       targetCount: values.targetCount,
       polarity: values.polarity === 'negative' ? 'bad' : 'positive',
-      daysOfWeek: 'mon,tue,wed,thu,fri,sat,sun',
+      daysOfWeek: values.daysOfWeek || 'mon,tue,wed,thu,fri,sat,sun',
       scheduledTime: values.scheduledTime?.trim() || null,
       timeNeededMinutes: values.timeNeededMinutes,
       reminderTimesJson: null,
@@ -34,6 +34,7 @@ export const habitsTransformService = {
   */
   toUpdatePayload(values: HabitFormValues): Record<string, unknown> {
     return {
+      groupId: values.groupId || null,
       name: values.name.trim(),
       description: values.description?.trim() || null,
       color: values.color,
@@ -41,6 +42,7 @@ export const habitsTransformService = {
       trackingMode: values.trackingMode === 'many_times' ? 'many_times' : 'once',
       targetCount: values.targetCount,
       polarity: values.polarity === 'negative' ? 'bad' : 'positive',
+      daysOfWeek: values.daysOfWeek || 'mon,tue,wed,thu,fri,sat,sun',
       scheduledTime: values.scheduledTime?.trim() || null,
       timeNeededMinutes: values.timeNeededMinutes
     };

@@ -1,23 +1,53 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import Calendar from '@lucide/svelte/icons/calendar';
+  import Eye from '@lucide/svelte/icons/eye';
+  import Pencil from '@lucide/svelte/icons/pencil';
   import Plus from '@lucide/svelte/icons/plus';
   import Target from '@lucide/svelte/icons/target';
-  import Pencil from '@lucide/svelte/icons/pencil';
   import Trash2 from '@lucide/svelte/icons/trash-2';
-  import Calendar from '@lucide/svelte/icons/calendar';
-  import * as Card from '@shared/ui/card';
-  import { Button } from '@shared/ui/button';
-  import { Badge } from '@shared/ui/badge';
-  import { Progress } from '@shared/ui/progress';
-  import PageHeader from '@shared/components/PageHeader.svelte';
+  import { ProgressRing } from '@shared/charts';
   import EmptyState from '@shared/components/EmptyState.svelte';
+  import PageHeader from '@shared/components/PageHeader.svelte';
+  import SelectField from '@shared/components/SelectField.svelte';
   import SkeletonGrid from '@shared/components/SkeletonGrid.svelte';
+  import { markdownToPlainText } from '@shared/editor/markdown';
+  import { dotColor, getSwatchClasses } from '@shared/formatters/colors';
   import { formatShortDate } from '@shared/formatters/date';
-  import { getSwatchClasses } from '@shared/formatters/colors';
+  import * as AlertDialog from '@shared/ui/alert-dialog';
+  import { Badge } from '@shared/ui/badge';
+  import { Button } from '@shared/ui/button';
+  import * as Card from '@shared/ui/card';
+  import { Progress } from '@shared/ui/progress';
+  import type { GoalItem } from '../data_access/goals.model';
   import { GoalsService, setGoalsService } from '../data_access/goals.service.svelte';
   import GoalFormSheet from './GoalFormSheet.svelte';
+  import GoalQuickViewSheet from './GoalQuickViewSheet.svelte';
 
   const service = setGoalsService(new GoalsService());
+  let quickViewOpen = $state(false);
+  let quickViewGoal = $state<GoalItem | null>(null);
+  let deleteTarget = $state<GoalItem | null>(null);
+
+  const areaOptions = $derived([
+    { value: '', label: 'All areas' },
+    ...service.areas.map((area) => ({
+      value: area.id,
+      label: area.name,
+      dotClass: dotColor(area.color)
+    }))
+  ]);
+
+  /**
+  - @author arefin
+  - @description Confirms Goal deletion using the chosen child task retention mode
+  */
+  async function confirmGoalDelete(deleteTasks: boolean): Promise<void> {
+    if (!deleteTarget) return;
+    const id = deleteTarget.id;
+    deleteTarget = null;
+    await service.deleteGoal(id, deleteTasks);
+  }
 
   onMount(() => {
     service.load();
@@ -27,19 +57,17 @@
 <PageHeader
   eyebrow="OUTCOMES & MILESTONES"
   title="Goals"
-  description="Track multi-step projects with live completion bars and safe task lifecycle controls."
+  description="Track multi-step projects with live completion rings and safe task lifecycle controls."
 >
   {#snippet actions()}
-    <select
-      bind:value={service.selectedAreaId}
-      class="h-10 rounded-lg border border-input bg-card px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      aria-label="Filter goals by area"
-    >
-      <option value="">All areas</option>
-      {#each service.areas as area (area.id)}
-        <option value={area.id}>{area.name}</option>
-      {/each}
-    </select>
+    <div class="w-48">
+      <SelectField
+        bind:value={service.selectedAreaId}
+        options={areaOptions}
+        searchable={areaOptions.length > 6}
+        aria-label="Filter goals by area"
+      />
+    </div>
     <Button onclick={() => service.openCreate()} disabled={service.areas.length === 0}>
       <Plus class="size-4" />
       New Goal
@@ -69,17 +97,26 @@
       {@const areaName = service.areas.find((a) => a.id === goal.areaId)?.name ?? 'Area'}
       <Card.Root class="flex flex-col justify-between transition-colors hover:border-primary/40">
         <Card.Header>
-          <div class="flex items-start justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <span class="size-2.5 rounded-full {swatch.dotClass}"></span>
-              <span class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{areaName}</span>
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <span class="size-2.5 rounded-full {swatch.dotClass}"></span>
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  {areaName}
+                </span>
+                <Badge variant={goal.status === 'completed' ? 'success' : 'secondary'}>
+                  {goal.status}
+                </Badge>
+              </div>
+              <Card.Title class="mt-2 truncate">{goal.title}</Card.Title>
+              {#if goal.description}
+                <p class="mt-1 line-clamp-2 text-xs text-muted-foreground">
+                  {markdownToPlainText(goal.description)}
+                </p>
+              {/if}
             </div>
-            <Badge variant={goal.status === 'completed' ? 'success' : 'secondary'}>{goal.status}</Badge>
+            <ProgressRing value={goal.progressPercent} size={52} strokeWidth={5} />
           </div>
-          <Card.Title class="mt-2">{goal.title}</Card.Title>
-          {#if goal.description}
-            <p class="mt-1 line-clamp-2 text-xs text-muted-foreground">{goal.description}</p>
-          {/if}
         </Card.Header>
         <Card.Content class="flex flex-col gap-3">
           <div class="space-y-1.5">
@@ -99,10 +136,26 @@
               <span class="text-xs text-muted-foreground">No due date</span>
             {/if}
             <div class="flex items-center gap-1">
+              <Button
+                variant="ghost"
+                size="sm"
+                onclick={() => {
+                  quickViewGoal = goal;
+                  quickViewOpen = true;
+                }}
+                aria-label="Quick view goal"
+              >
+                <Eye class="size-3.5" />
+              </Button>
               <Button variant="ghost" size="sm" onclick={() => service.openEdit(goal)} aria-label="Edit goal">
                 <Pencil class="size-3.5" />
               </Button>
-              <Button variant="ghost" size="sm" onclick={() => service.deleteGoal(goal.id, false)} aria-label="Delete goal">
+              <Button
+                variant="ghost"
+                size="sm"
+                onclick={() => (deleteTarget = goal)}
+                aria-label="Delete goal"
+              >
                 <Trash2 class="size-3.5 text-destructive" />
               </Button>
             </div>
@@ -112,5 +165,31 @@
     {/each}
   </div>
 {/if}
+
+<AlertDialog.Root open={deleteTarget !== null} onOpenChange={(open) => { if (!open) deleteTarget = null; }}>
+  <AlertDialog.Content>
+    <AlertDialog.Title>Delete Goal "{deleteTarget?.title}"?</AlertDialog.Title>
+    <AlertDialog.Description>
+      Choose whether linked tasks should be detached into their Area or permanently deleted alongside this Goal.
+    </AlertDialog.Description>
+    <div class="mt-5 flex flex-wrap justify-end gap-2">
+      <AlertDialog.Cancel>Cancel</AlertDialog.Cancel>
+      <Button variant="outline" onclick={() => confirmGoalDelete(false)}>
+        Keep Tasks Only
+      </Button>
+      <AlertDialog.Action onclick={() => confirmGoalDelete(true)}>
+        Delete Goal & Tasks
+      </AlertDialog.Action>
+    </div>
+  </AlertDialog.Content>
+</AlertDialog.Root>
+
+<GoalQuickViewSheet
+  bind:open={quickViewOpen}
+  goal={quickViewGoal}
+  areas={service.areas}
+  onEdit={(goal) => service.openEdit(goal)}
+  onProgressChanged={() => service.load()}
+/>
 
 <GoalFormSheet />

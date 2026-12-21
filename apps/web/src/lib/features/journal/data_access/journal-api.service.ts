@@ -2,6 +2,10 @@ import { apiRequest, jsonBody } from '@core/services/api.service';
 import type { JournalEntryItem, JournalStats, JournalTemplateItem } from './journal.model';
 
 export const journalApiService = {
+  /**
+  - @author arefin
+  - @description Updates an existing daily journal reflection template
+  */
   async editTemplate(id: string, name: string, content: string): Promise<JournalTemplateItem> {
     return apiRequest(`/journal-templates/${id}`, { method: 'PATCH', body: jsonBody({ name, content }) });
   },

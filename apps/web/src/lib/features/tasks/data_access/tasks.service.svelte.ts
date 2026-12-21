@@ -24,6 +24,8 @@ export class TasksService {
   selectedAreaId = $state('');
   selectedGoalId = $state('');
   expandedTaskId = $state<string | null>(null);
+  quickViewTaskId = $state<string | null>(null);
+  quickViewOpen = $state(false);
   subtasksByTask = $state<Record<string, TaskSubtaskItem[]>>({});
   newSubtaskTitle = $state('');
   quickAddTitle = $state('');
@@ -34,6 +36,7 @@ export class TasksService {
   wipWarning = $state(false);
   wipLimit = $state(0);
   activeCount = $state(0);
+  justCameUpCount = $state(0);
   dayPlan = $state<DayTimelineData | null>(null);
   sheetOpen = $state(false);
   editingId = $state<string | null>(null);
@@ -71,6 +74,9 @@ export class TasksService {
   );
 
   mostUrgentTaskId = $derived(this.filteredTasks[0]?.id ?? null);
+  quickViewTask = $derived(
+    [...this.items, ...this.logbookItems].find((task) => task.id === this.quickViewTaskId) ?? null
+  );
 
   /**
   - @author arefin
@@ -106,6 +112,7 @@ export class TasksService {
     this.wipWarning = result.wipWarning;
     this.wipLimit = result.wipLimit;
     this.activeCount = result.activeCount;
+    this.justCameUpCount = result.justCameUpCount;
   }
 
   /**
@@ -171,6 +178,19 @@ export class TasksService {
 
   /**
   - @author arefin
+  - @description Opens the right-side Quick View sheet for any task and preloads its subtasks
+  */
+  async openQuickView(task: TaskItem): Promise<void> {
+    this.quickViewTaskId = task.id;
+    this.quickViewOpen = true;
+    if (!this.subtasksByTask[task.id]) {
+      const subtasks = await tasksApiService.listSubtasks(task.id).catch(() => []);
+      this.subtasksByTask = { ...this.subtasksByTask, [task.id]: subtasks };
+    }
+  }
+
+  /**
+  - @author arefin
   - @description Expands or collapses a task card inline and loads its subtasks
   */
   async toggleExpand(taskId: string): Promise<void> {
@@ -204,7 +224,7 @@ export class TasksService {
 
   /**
   - @author arefin
-  - @description Toggles completion state of a subtask
+  - @description Removes a subtask from a task checklist and updates cached subtasks
   */
   async removeSubtask(taskId: string, id: string): Promise<void> {
     try {
@@ -215,6 +235,10 @@ export class TasksService {
     }
   }
 
+  /**
+  - @author arefin
+  - @description Toggles completion state of a subtask inside an expanded or quick-viewed task
+  */
   async toggleSubtask(taskId: string, subtask: TaskSubtaskItem): Promise<void> {
     try {
       const updated = await tasksApiService.toggleSubtask(subtask.id, !subtask.isCompleted);
@@ -306,6 +330,69 @@ export class TasksService {
 
   /**
   - @author arefin
+  - @description Surfaces scheduled future tasks whose target date is today or earlier
+  */
+  async surfaceDueTasks(): Promise<void> {
+    try {
+      const res = await tasksApiService.surfaceDue(todayIsoDate());
+      await this.refreshTasks();
+      toast.success(
+        res.surfacedCount > 0
+          ? `Surfaced ${res.surfacedCount} due task${res.surfacedCount === 1 ? '' : 's'}`
+          : 'All due tasks are already active'
+      );
+    } catch (cause) {
+      toast.error(cause instanceof Error ? cause.message : 'Unable to surface due tasks');
+    }
+  }
+
+  /**
+  - @author arefin
+  - @description Moves a task cleanly across Kanban columns, Eisenhower quadrants, or obligation buckets
+  */
+  async moveToBucket(task: TaskItem, bucketKey: string): Promise<void> {
+    const workflow = this.currentWorkflow;
+    const payload: Record<string, unknown> = {};
+    if (workflow === 'eisenhower_matrix') {
+      payload.eisenhowerQuadrant = bucketKey;
+      payload.isImportant = bucketKey === 'do_now' || bucketKey === 'do_later';
+      payload.isUrgent = bucketKey === 'do_now' || bucketKey === 'delegate';
+    } else if (workflow === 'must_should_want') {
+      if (bucketKey === 'later') {
+        payload.status = 'later';
+      } else {
+        payload.status = task.status === 'later' ? 'now' : task.status;
+        payload.motivation = bucketKey;
+      }
+    } else if (workflow === 'plan_your_days') {
+      const today = todayIsoDate();
+      const tomorrowDate = new Date();
+      tomorrowDate.setDate(tomorrowDate.getDate() + 1);
+      const tomorrow = tomorrowDate.toISOString().slice(0, 10);
+      if (bucketKey === 'later') {
+        payload.status = 'later';
+      } else if (bucketKey === 'today') {
+        payload.status = 'now';
+        payload.plannedDate = today;
+      } else if (bucketKey === 'tomorrow') {
+        payload.status = 'now';
+        payload.plannedDate = tomorrow;
+      }
+    } else {
+      payload.status = bucketKey;
+    }
+
+    try {
+      await tasksApiService.update(task.id, payload);
+      await this.refreshTasks();
+      toast.success('Task moved');
+    } catch (cause) {
+      toast.error(cause instanceof Error ? cause.message : 'Unable to move task');
+    }
+  }
+
+  /**
+  - @author arefin
   - @description Toggles pinned state on a task
   */
   async togglePin(task: TaskItem): Promise<void> {
@@ -323,11 +410,31 @@ export class TasksService {
   */
   async completeTask(taskId: string): Promise<void> {
     try {
-      await tasksApiService.complete(taskId);
+      await tasksApiService.complete(taskId, true);
       this.items = this.items.filter((item) => item.id !== taskId);
+      if (this.quickViewTaskId === taskId) {
+        this.quickViewOpen = false;
+      }
       toast.success('Task completed and archived to Logbook');
     } catch (cause) {
       toast.error(cause instanceof Error ? cause.message : 'Unable to complete task');
+    }
+  }
+
+  /**
+  - @author arefin
+  - @description Reopens an archived Logbook task back into active workflow state
+  */
+  async reopenTask(taskId: string): Promise<void> {
+    try {
+      await tasksApiService.complete(taskId, false);
+      this.logbookItems = this.logbookItems.filter((item) => item.id !== taskId);
+      if (this.quickViewTaskId === taskId) {
+        this.quickViewOpen = false;
+      }
+      toast.success('Task restored to active list');
+    } catch (cause) {
+      toast.error(cause instanceof Error ? cause.message : 'Unable to reopen task');
     }
   }
 

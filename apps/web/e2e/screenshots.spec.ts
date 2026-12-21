@@ -27,13 +27,41 @@ for (const vp of VIEWPORTS) {
       await expect(page.getByRole('heading', { name: 'Welcome back.' })).toBeVisible();
       await snap('01-signin');
 
+      await page.goto('/today');
+      await expect(page.getByText('Next to Work On Across Areas')).toBeVisible();
+      if (vp.width >= 1024) {
+        const sidebarInput = page.getByPlaceholder('Quick search modules...');
+        await expect(sidebarInput).toBeVisible();
+        await sidebarInput.fill('hab');
+        await expect(page.locator('aside button', { hasText: 'Habits' })).toBeVisible();
+        await page.getByRole('button', { name: 'Clear sidebar search' }).click();
+        await page.getByRole('button', { name: 'Toggle navigation sidebar' }).click();
+        await expect(sidebarInput).not.toBeVisible();
+        await snap('00b-today-full-width-collapsed');
+        await page.getByRole('button', { name: 'Toggle navigation sidebar' }).click();
+        await expect(sidebarInput).toBeVisible();
+      } else {
+        const sidebarInput = page.getByPlaceholder('Quick search modules...');
+        await expect(sidebarInput).not.toBeVisible();
+        await page.getByRole('button', { name: 'Toggle navigation sidebar' }).click();
+        await expect(sidebarInput).toBeVisible();
+        await snap('00b-sidebar-drawer');
+        await page.getByRole('button', { name: 'Toggle navigation sidebar' }).click();
+      }
+      await snap('00-today');
+
       await page.goto('/tasks');
       await expect(page.getByRole('heading', { name: 'Personal Life' })).toBeVisible();
-      await page.getByText('Draft architecture RFC for local sync').click();
+      await page.getByText('Draft architecture RFC for local sync', { exact: true }).click();
       await expect(page.getByText('Define SQLite tables')).toBeVisible();
       await page.getByRole('button', { name: 'Timeline' }).click();
       await expect(page.getByText("Today's Timeline")).toBeVisible();
       await snap('02-tasks-expanded-timeline');
+
+      await page.getByRole('button', { name: 'Quick view task' }).first().click();
+      await expect(page.getByText('Workflow & Focus Effort').or(page.getByText('Notes & Context'))).toBeVisible();
+      await snap('02b-sheet-task-quick-view');
+      await page.getByRole('button', { name: 'Close', exact: true }).click();
 
       await page.getByRole('button', { name: 'New Task' }).click();
       await expect(page.getByRole('heading', { name: 'Create Task' })).toBeVisible();
@@ -94,7 +122,7 @@ for (const vp of VIEWPORTS) {
       await page.goto('/notes');
       await expect(page.getByRole('heading', { name: 'Notes', exact: true })).toBeVisible();
       await expect(page.getByRole('heading', { name: 'Q4 Architecture Notes' })).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Finalize sync schema', exact: true })).toBeVisible();
+      await expect(page.getByText('Finalize sync schema', { exact: true })).toBeVisible();
       await snap('15-notes');
 
       await page.getByRole('button', { name: 'New Note' }).click();
@@ -152,6 +180,9 @@ for (const vp of VIEWPORTS) {
 
       await page.getByRole('button', { name: 'Log daily mood (M)' }).or(page.locator('button[title="Log daily mood (M)"]')).click();
       await expect(page.getByRole('heading', { name: 'Daily Mood & Well-Being' })).toBeVisible();
+      await page.getByRole('radio', { name: /Overwhelmed/i }).click();
+      await page.getByRole('button', { name: /Irritable/i }).click();
+      await page.getByText('High Pressure / Overwhelmed').scrollIntoViewIfNeeded();
       await snap('27-sheet-global-mood');
       await page.getByRole('button', { name: 'Cancel', exact: true }).click();
 
@@ -161,9 +192,9 @@ for (const vp of VIEWPORTS) {
       await page.getByRole('button', { name: 'Done' }).click();
 
       await page.locator('button[title="Global Search (Ctrl+K)"]').click();
-      await expect(page.getByRole('heading', { name: 'Global Search' })).toBeVisible();
-      await page.getByPlaceholder('Type to search your workspace...').fill('sync');
-      await expect(page.getByText('Q4 Architecture Notes')).toBeVisible();
+      await expect(page.getByPlaceholder('Search tasks, notes, people, or jump to a view...')).toBeVisible();
+      await page.getByPlaceholder('Search tasks, notes, people, or jump to a view...').fill('sync');
+      await expect(page.getByText('Q4 Architecture Notes').first()).toBeVisible();
       await snap('29-sheet-global-search');
     });
   });

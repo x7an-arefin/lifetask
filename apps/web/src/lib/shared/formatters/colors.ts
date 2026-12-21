@@ -32,3 +32,11 @@ export function getSwatchClasses(color: string | null | undefined) {
   const normalized = color === 'violet' ? 'purple' : color;
   return SWATCH_COLORS.find((item) => item.id === normalized) ?? SWATCH_COLORS[0];
 }
+
+/**
+- @author arefin
+- @description Returns the solid dot utility class for a LifeTask color swatch key
+*/
+export function dotColor(color: string | null | undefined): string {
+  return getSwatchClasses(color).dotClass;
+}

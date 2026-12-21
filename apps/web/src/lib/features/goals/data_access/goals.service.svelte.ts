@@ -89,7 +89,7 @@ export class GoalsService {
 
   /**
   - @author arefin
-  - @description Validates and submits the Goal form
+  - @description Validates and submits the Goal form while preserving task completion telemetry
   */
   async submitForm(event: SubmitEvent): Promise<void> {
     event.preventDefault();
@@ -109,12 +109,25 @@ export class GoalsService {
     this.isSubmitting = true;
     try {
       if (this.editingId) {
-        const updated = await goalsApiService.update(
-          this.editingId,
-          goalsTransformService.toUpdatePayload(parsed.data)
-        );
-        const mapped = goalsTransformService.fromApi(updated);
-        this.items = this.items.map((item) => (item.id === mapped.id ? { ...item, ...mapped } : item));
+        const existing = this.items.find((item) => item.id === this.editingId);
+        const [updated, liveProgress] = await Promise.all([
+          goalsApiService.update(
+            this.editingId,
+            goalsTransformService.toUpdatePayload(parsed.data)
+          ),
+          goalsApiService.getProgress(this.editingId).catch(() => undefined)
+        ]);
+        const progress =
+          liveProgress ??
+          (existing
+            ? {
+                totalTasks: existing.totalTasks,
+                completedTasks: existing.completedTasks,
+                progressPercent: existing.progressPercent
+              }
+            : undefined);
+        const mapped = goalsTransformService.fromApi(updated, progress);
+        this.items = this.items.map((item) => (item.id === mapped.id ? mapped : item));
         toast.success('Goal updated');
       } else {
         const created = await goalsApiService.create(

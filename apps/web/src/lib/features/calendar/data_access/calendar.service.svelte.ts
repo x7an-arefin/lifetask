@@ -1,4 +1,5 @@
 import { createContext } from 'svelte';
+import { goto } from '$app/navigation';
 import { toast } from 'svelte-sonner';
 import { todayIsoDate } from '@shared/formatters/date';
 import { calendarApiService } from './calendar-api.service';
@@ -44,7 +45,18 @@ export class CalendarService {
 
   /**
   - @author arefin
-  - @description Opens the right-side sheet to schedule a new time block
+  - @description Shifts the active calendar date by a signed day delta and reloads day items
+  */
+  async shiftDate(deltaDays: number): Promise<void> {
+    const base = new Date(`${this.selectedDate}T00:00:00Z`);
+    base.setUTCDate(base.getUTCDate() + deltaDays);
+    this.selectedDate = base.toISOString().slice(0, 10);
+    await this.load();
+  }
+
+  /**
+  - @author arefin
+  - @description Opens the right-side sheet populated with an existing time block
   */
   openEdit(block: TimeBlockItem): void {
     this.editing = block;
@@ -55,6 +67,10 @@ export class CalendarService {
     this.sheetOpen = true;
   }
 
+  /**
+  - @author arefin
+  - @description Opens the right-side sheet to schedule a new time block at the chosen hour
+  */
   openCreate(hour = 9): void {
     this.editing = null;
     this.formTitle = '';
@@ -66,7 +82,7 @@ export class CalendarService {
 
   /**
   - @author arefin
-  - @description Validates and creates a new time block
+  - @description Validates and saves a time block creation or update
   */
   async submitForm(event: SubmitEvent): Promise<void> {
     event.preventDefault();
@@ -87,7 +103,12 @@ export class CalendarService {
       const payload = calendarTransformService.toCreatePayload(parsed.data);
       if (this.editing) {
         const { title, startMinute, durationMinutes, color } = payload;
-        await calendarApiService.updateTimeBlock(this.editing.id, { title, startMinute, durationMinutes, color });
+        await calendarApiService.updateTimeBlock(this.editing.id, {
+          title,
+          startMinute,
+          durationMinutes,
+          color
+        });
       } else {
         await calendarApiService.createTimeBlock(payload);
       }
@@ -98,6 +119,55 @@ export class CalendarService {
       toast.error(cause instanceof Error ? cause.message : 'Unable to schedule time block');
     } finally {
       this.isSubmitting = false;
+    }
+  }
+
+  /**
+  - @author arefin
+  - @description Schedules a task directly onto the selected day timeline at a target minute
+  */
+  async scheduleTask(
+    task: { id: string; title: string; estimateMinutes: number | null },
+    startMinute: number
+  ): Promise<void> {
+    try {
+      await calendarApiService.createTimeBlock({
+        itemType: 'task',
+        itemId: task.id,
+        title: task.title,
+        blockDate: this.selectedDate,
+        startMinute,
+        durationMinutes: task.estimateMinutes ?? 60,
+        color: 'blue',
+        status: 'scheduled',
+        isEncrypted: false,
+        encryptionNonce: null
+      });
+      toast.success(`Scheduled "${task.title}"`);
+      await this.load();
+    } catch (cause) {
+      toast.error(cause instanceof Error ? cause.message : 'Unable to schedule task');
+    }
+  }
+
+  /**
+  - @author arefin
+  - @description Spawns a linked meeting note from a calendar event and opens Notes
+  */
+  async openOrSpawnMeetingNote(ev: CalendarEventItem): Promise<void> {
+    if (ev.meetingNoteId) {
+      await goto('/notes');
+      return;
+    }
+    try {
+      await calendarApiService.spawnMeetingNote(ev.id, {
+        title: `${ev.title} (${this.selectedDate})`
+      });
+      toast.success('Meeting note created');
+      await this.load();
+      await goto('/notes');
+    } catch (cause) {
+      toast.error(cause instanceof Error ? cause.message : 'Unable to create meeting note');
     }
   }
 

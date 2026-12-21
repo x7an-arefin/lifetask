@@ -1,55 +1,79 @@
 <script lang="ts">
   import FormSheet from '@shared/components/FormSheet.svelte';
+  import SelectField from '@shared/components/SelectField.svelte';
+  import TagInput from '@shared/components/TagInput.svelte';
+  import { RichTextEditor } from '@shared/editor';
+  import { dotColor } from '@shared/formatters/colors';
   import { Input } from '@shared/ui/input';
-  import { Textarea } from '@shared/ui/textarea';
   import { Label } from '@shared/ui/label';
   import { Switch } from '@shared/ui/switch';
   import { getNotesService } from '../data_access/notes.service.svelte';
 
   const service = getNotesService();
+
+  const notebookOptions = $derived([
+    { value: '', label: 'No notebook' },
+    ...service.notebooks.map((nb) => ({
+      value: nb.id,
+      label: nb.name,
+      dotClass: dotColor(nb.color)
+    }))
+  ]);
+
+  const suggestedTags = $derived([
+    ...new Set(service.items.flatMap((note) => note.tags))
+  ]);
 </script>
 
 <FormSheet
   bind:open={service.sheetOpen}
   title={service.editingId ? 'Edit Note' : 'Create Note'}
-  description="Markdown note with tags, pinning, and template support."
+  description="GFM Markdown note with interactive checklists, tags, pinning, and template support."
   submitLabel={service.editingId ? 'Save Note' : 'Create Note'}
   submitting={service.isSubmitting}
   onSubmit={(event) => service.submitForm(event)}
 >
-  <div class="flex flex-col gap-2">
-    <Label for="note-notebook">Notebook</Label>
-    <select
-      id="note-notebook"
-      bind:value={service.formNotebookId}
-      class="flex h-10 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-    >
-      <option value="">No notebook</option>
-      {#each service.notebooks as nb (nb.id)}
-        <option value={nb.id}>{nb.name}</option>
-      {/each}
-    </select>
-  </div>
+  <section class="space-y-4 rounded-xl border border-border/70 bg-background/50 p-4">
+    <p class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Organization</p>
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div class="flex flex-col gap-2">
+        <Label for="note-notebook">Notebook</Label>
+        <SelectField
+          id="note-notebook"
+          bind:value={service.formNotebookId}
+          options={notebookOptions}
+          searchable={notebookOptions.length > 5}
+          placeholder="No notebook"
+        />
+      </div>
 
-  <div class="flex flex-col gap-2">
-    <Label for="note-title">Note Title</Label>
-    <Input id="note-title" bind:value={service.formTitle} placeholder="e.g., Q4 Architecture Notes" required />
-  </div>
+      <div class="flex flex-col gap-2">
+        <Label for="note-title">Note Title</Label>
+        <Input id="note-title" bind:value={service.formTitle} placeholder="e.g., Q4 Architecture Notes" required />
+      </div>
+    </div>
 
-  <div class="flex flex-col gap-2">
-    <Label for="note-tags">Tags (comma-separated)</Label>
-    <Input id="note-tags" bind:value={service.formTagsText} placeholder="architecture, sync, planning" />
-  </div>
+    <div class="flex flex-col gap-2">
+      <Label for="note-tags">Tags</Label>
+      <TagInput
+        id="note-tags"
+        bind:value={service.formTagsText}
+        suggestions={suggestedTags}
+        placeholder="architecture, sync, planning..."
+      />
+    </div>
+  </section>
 
-  <div class="flex flex-col gap-2">
+  <section class="space-y-3 rounded-xl border border-border/70 bg-background/50 p-4">
     <Label for="note-content">Markdown Content</Label>
-    <Textarea
+    <RichTextEditor
       id="note-content"
+      variant="full"
       bind:value={service.formContent}
-      placeholder="Write with Markdown headings, checklists (- [ ]), code blocks, and links..."
-      class="min-h-64"
+      placeholder="Write or type '/' for headings, checklists, tables, and code blocks..."
+      minHeightClass="min-h-64"
     />
-  </div>
+  </section>
 
   <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
     <div class="flex items-center justify-between rounded-lg border border-border bg-background px-3 py-2.5">

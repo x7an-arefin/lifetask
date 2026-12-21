@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { MotionConfig } from '@humanspeak/svelte-motion';
   import { ModeWatcher } from 'mode-watcher';
   import { Toaster } from 'svelte-sonner';
   import { setLucideProps } from '@lucide/svelte/context';
@@ -10,5 +11,7 @@
 </script>
 
 <ModeWatcher defaultMode="dark" />
-<Toaster richColors position="bottom-center" />
-{@render children()}
+<MotionConfig reducedMotion="user" transition={{ type: 'spring', stiffness: 420, damping: 32 }}>
+  <Toaster richColors position="bottom-center" />
+  {@render children()}
+</MotionConfig>

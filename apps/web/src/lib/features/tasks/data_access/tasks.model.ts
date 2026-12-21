@@ -1,5 +1,10 @@
 import { z } from 'zod';
 import type { WorkflowType } from '@features/areas';
+import type {
+  CalendarEventItem,
+  NextHabitCard,
+  TimeBlockItem
+} from '@features/calendar/data_access/calendar.model';
 
 export const taskFormSchema = z.object({
   areaId: z.string().min(1, 'Area is required'),
@@ -33,6 +38,7 @@ export interface TaskItem {
   goalId: string | null;
   title: string;
   description: string;
+  extractedLinks: string[];
   status: string;
   motivation: string | null;
   eisenhowerQuadrant: string | null;
@@ -55,6 +61,7 @@ export interface RawTaskRecord {
   goalId?: string | null;
   title?: string;
   description?: string | null;
+  extractedLinksJson?: string | null;
   status?: string;
   motivation?: string | null;
   eisenhowerQuadrant?: string | null;
@@ -79,9 +86,18 @@ export interface TaskSectionBucket {
 
 export interface DayTimelineData {
   date: string;
-  events: Array<{ id: string; title: string; startMinute: number; endMinute: number; meetingUrl: string | null }>;
-  timeBlocks: Array<{ id: string; title: string; startMinute: number; durationMinutes: number; itemType: string }>;
-  nextHabit: { id: string; name: string; color: string; scheduledTime: string | null } | null;
+  events: CalendarEventItem[];
+  timeBlocks: TimeBlockItem[];
+  nextHabit: NextHabitCard | null;
+  pendingHabitsCount: number;
+}
+
+export interface NextOverviewArea {
+  areaId: string;
+  areaName: string;
+  workflow: WorkflowType;
+  color: string;
+  tasks: RawTaskRecord[];
 }
 
 export interface WorkflowSectionDef {
@@ -113,7 +129,7 @@ export const WORKFLOW_SECTIONS: Record<WorkflowType, WorkflowSectionDef[]> = {
     { key: 'want', label: 'Want' },
     { key: 'later', label: 'Later' }
   ],
-  eisenhower: [
+  eisenhower_matrix: [
     { key: 'do_now', label: 'Do Now (Important + Urgent)' },
     { key: 'delegate', label: 'Delegate (Urgent)' },
     { key: 'do_later', label: 'Do Later (Important)' },

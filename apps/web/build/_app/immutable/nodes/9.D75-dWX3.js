@@ -1,1 +1,0 @@
-import"../chunks/DZkKqgPr.js";import"../chunks/D2LpkAZU.js";import{J as p}from"../chunks/KUvrkBgW.js";import"../chunks/xvHKyAjr.js";import"../chunks/Rl8t3s7d.js";function n(o){p(o,{})}export{n as component};

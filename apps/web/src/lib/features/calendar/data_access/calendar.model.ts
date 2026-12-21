@@ -11,22 +11,42 @@ export const timeBlockFormSchema = z.object({
 
 export type TimeBlockFormValues = z.infer<typeof timeBlockFormSchema>;
 
+export interface RawCalendarEventRecord {
+  id: string;
+  connectionId?: string;
+  title?: string;
+  startAt?: number;
+  endAt?: number;
+  startMinute?: number;
+  endMinute?: number;
+  isAllDay?: boolean;
+  videoProvider?: string | null;
+  videoJoinUrl?: string | null;
+  meetingUrl?: string | null;
+  meetingNoteId?: string | null;
+}
+
 export interface CalendarEventItem {
   id: string;
   title: string;
   startMinute: number;
   endMinute: number;
+  isAllDay: boolean;
+  videoProvider: string | null;
   meetingUrl: string | null;
+  meetingNoteId: string | null;
 }
 
 export interface TimeBlockItem {
   id: string;
   title: string;
-  blockDate: string;
+  blockDate?: string;
   startMinute: number;
   durationMinutes: number;
   itemType: string;
+  itemId?: string | null;
   color: string;
+  status?: string;
 }
 
 export interface NextHabitCard {
@@ -34,4 +54,22 @@ export interface NextHabitCard {
   name: string;
   color: string;
   scheduledTime: string | null;
+  timeNeededMinutes?: number | null;
+  isOverdueWindow?: boolean;
+}
+
+export interface RawDayPlanResponse {
+  date?: string;
+  events?: RawCalendarEventRecord[];
+  timeBlocks?: TimeBlockItem[];
+  nextHabit?: NextHabitCard | null;
+  pendingHabitsCount?: number;
+}
+
+export interface DayPlanModel {
+  date: string;
+  events: CalendarEventItem[];
+  timeBlocks: TimeBlockItem[];
+  nextHabit: NextHabitCard | null;
+  pendingHabitsCount: number;
 }

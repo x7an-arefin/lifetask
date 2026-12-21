@@ -42,11 +42,17 @@
           {/if}
         </div>
       </div>
-      <Sheet.Footer>
-        <Button type="button" variant="outline" onclick={() => (open = false)} disabled={submitting}>
+      <Sheet.Footer class="justify-between gap-2 sm:justify-end">
+        <Button
+          type="button"
+          variant="outline"
+          class="min-h-10 flex-1 sm:flex-none"
+          onclick={() => (open = false)}
+          disabled={submitting}
+        >
           Cancel
         </Button>
-        <Button type="submit" disabled={submitting}>
+        <Button type="submit" class="min-h-10 flex-1 sm:flex-none" disabled={submitting}>
           {#if submitting}
             <LoaderCircle class="size-4 animate-spin" />
           {/if}

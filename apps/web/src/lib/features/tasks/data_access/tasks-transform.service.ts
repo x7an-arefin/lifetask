@@ -1,4 +1,6 @@
 import type { WorkflowType } from '@features/areas';
+import { normalizeWorkflowType } from '@features/areas/data_access/areas-transform.service';
+import { extractMarkdownLinks } from '@shared/editor/markdown';
 import { todayIsoDate } from '@shared/formatters/date';
 import {
   WORKFLOW_SECTIONS,
@@ -8,18 +10,38 @@ import {
   type TaskSectionBucket
 } from './tasks.model';
 
+/**
+- @author arefin
+- @description Parses stored extracted links JSON array with fallback extraction from task description
+*/
+function parseTaskLinks(rawJson: string | null | undefined, description: string): string[] {
+  if (rawJson) {
+    try {
+      const parsed = JSON.parse(rawJson);
+      if (Array.isArray(parsed)) {
+        return parsed.map(String).filter(Boolean);
+      }
+    } catch {
+      return extractMarkdownLinks(description);
+    }
+  }
+  return extractMarkdownLinks(description);
+}
+
 export const tasksTransformService = {
   /**
   - @author arefin
   - @description Normalizes a raw API task record into a typed UI task model
   */
   fromApi(raw: RawTaskRecord): TaskItem {
+    const description = raw.description ?? '';
     return {
       id: raw.id,
       areaId: raw.areaId ?? '',
       goalId: raw.goalId ?? null,
       title: raw.title ?? 'Untitled Task',
-      description: raw.description ?? '',
+      description,
+      extractedLinks: parseTaskLinks(raw.extractedLinksJson, description),
       status: raw.status ?? 'now',
       motivation: raw.motivation ?? null,
       eisenhowerQuadrant: raw.eisenhowerQuadrant ?? null,
@@ -42,16 +64,19 @@ export const tasksTransformService = {
   - @description Builds a create payload for the Tasks API
   */
   toCreatePayload(values: TaskFormValues, sortOrder: number): Record<string, unknown> {
+    const description = values.description?.trim() || null;
+    const links = description ? extractMarkdownLinks(description) : [];
     return {
       areaId: values.areaId,
       goalId: values.goalId || null,
       title: values.title.trim(),
-      description: values.description?.trim() || null,
-      extractedLinksJson: null,
+      description,
+      extractedLinksJson: links.length > 0 ? JSON.stringify(links) : null,
       status: values.status,
       motivation: values.motivation,
       eisenhowerQuadrant: values.eisenhowerQuadrant,
-      isImportant: values.eisenhowerQuadrant === 'do_now' || values.eisenhowerQuadrant === 'do_later',
+      isImportant:
+        values.eisenhowerQuadrant === 'do_now' || values.eisenhowerQuadrant === 'do_later',
       isUrgent: values.eisenhowerQuadrant === 'do_now' || values.eisenhowerQuadrant === 'delegate',
       plannedDate: values.plannedDate || null,
       priority: values.priority,
@@ -78,14 +103,20 @@ export const tasksTransformService = {
   - @description Builds a partial update payload for the Tasks API
   */
   toUpdatePayload(values: TaskFormValues): Record<string, unknown> {
+    const description = values.description?.trim() || null;
+    const links = description ? extractMarkdownLinks(description) : [];
     return {
       areaId: values.areaId,
       goalId: values.goalId || null,
       title: values.title.trim(),
-      description: values.description?.trim() || null,
+      description,
+      extractedLinksJson: links.length > 0 ? JSON.stringify(links) : null,
       status: values.status,
       motivation: values.motivation,
       eisenhowerQuadrant: values.eisenhowerQuadrant,
+      isImportant:
+        values.eisenhowerQuadrant === 'do_now' || values.eisenhowerQuadrant === 'do_later',
+      isUrgent: values.eisenhowerQuadrant === 'do_now' || values.eisenhowerQuadrant === 'delegate',
       plannedDate: values.plannedDate || null,
       priority: values.priority,
       estimateMinutes: values.estimateMinutes,
@@ -99,8 +130,9 @@ export const tasksTransformService = {
   - @author arefin
   - @description Groups tasks into ordered workflow sections based on the active Area methodology
   */
-  groupByWorkflow(tasks: TaskItem[], workflow: WorkflowType): TaskSectionBucket[] {
-    const sections = WORKFLOW_SECTIONS[workflow] ?? WORKFLOW_SECTIONS.now_later;
+  groupByWorkflow(tasks: TaskItem[], workflow: WorkflowType | string): TaskSectionBucket[] {
+    const normalized = normalizeWorkflowType(workflow);
+    const sections = WORKFLOW_SECTIONS[normalized] ?? WORKFLOW_SECTIONS.now_later;
     const today = todayIsoDate();
     const tomorrowDate = new Date();
     tomorrowDate.setDate(tomorrowDate.getDate() + 1);
@@ -108,18 +140,22 @@ export const tasksTransformService = {
 
     return sections.map((section) => {
       const matched = tasks.filter((task) => {
-        if (workflow === 'priority_list') return !task.isCompleted;
-        if (workflow === 'must_should_want') {
+        if (normalized === 'priority_list') return !task.isCompleted;
+        if (normalized === 'must_should_want') {
           if (section.key === 'later') return task.status === 'later';
           return task.status !== 'later' && (task.motivation ?? 'must') === section.key;
         }
-        if (workflow === 'eisenhower') {
+        if (normalized === 'eisenhower_matrix') {
           return (task.eisenhowerQuadrant ?? 'do_now') === section.key;
         }
-        if (workflow === 'plan_your_days') {
-          if (section.key === 'today') return task.plannedDate === today || (!task.plannedDate && task.status === 'now');
+        if (normalized === 'plan_your_days') {
+          if (section.key === 'today') {
+            return task.plannedDate === today || (!task.plannedDate && task.status === 'now');
+          }
           if (section.key === 'tomorrow') return task.plannedDate === tomorrow;
-          if (section.key === 'upcoming') return Boolean(task.plannedDate && task.plannedDate > tomorrow);
+          if (section.key === 'upcoming') {
+            return Boolean(task.plannedDate && task.plannedDate > tomorrow);
+          }
           return task.status === 'later';
         }
         return task.status === section.key || (section.key === 'next' && task.status === 'now');

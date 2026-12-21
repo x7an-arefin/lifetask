@@ -1,7 +1,18 @@
 import { apiRequest, jsonBody } from '@core/services/api.service';
-import type { DayTimelineData, RawTaskRecord, TaskSubtaskItem } from './tasks.model';
+import type { RawDayPlanResponse } from '@features/calendar/data_access/calendar.model';
+import { calendarTransformService } from '@features/calendar/data_access/calendar-transform.service';
+import type {
+  DayTimelineData,
+  NextOverviewArea,
+  RawTaskRecord,
+  TaskSubtaskItem
+} from './tasks.model';
 
 export const tasksApiService = {
+  /**
+  - @author arefin
+  - @description Deletes a subtask record from a task checklist
+  */
   async removeSubtask(id: string): Promise<void> {
     await apiRequest(`/task-subtasks/${id}`, { method: 'DELETE' });
   },
@@ -15,6 +26,7 @@ export const tasksApiService = {
     wipWarning: boolean;
     wipLimit: number;
     activeCount: number;
+    justCameUpCount: number;
   }> {
     const query = areaId ? `&areaId=${encodeURIComponent(areaId)}` : '';
     const response = await apiRequest<{
@@ -22,13 +34,48 @@ export const tasksApiService = {
       wipWarning?: boolean;
       wipLimit?: number;
       activeCount?: number;
+      justCameUpCount?: number;
     }>(`/task-workflows/prioritized?limit=100${query}`);
     return {
       items: response.items ?? [],
       wipWarning: response.wipWarning ?? false,
       wipLimit: response.wipLimit ?? 0,
-      activeCount: response.activeCount ?? 0
+      activeCount: response.activeCount ?? 0,
+      justCameUpCount: response.justCameUpCount ?? 0
     };
+  },
+
+  /**
+  - @author arefin
+  - @description Fetches the cross-area Next to work on overview and due items
+  */
+  async getNextOverview(today?: string): Promise<{
+    today: string;
+    justCameUp: RawTaskRecord[];
+    areas: NextOverviewArea[];
+  }> {
+    const qs = today ? `?today=${encodeURIComponent(today)}` : '';
+    const response = await apiRequest<{
+      today?: string;
+      justCameUp?: RawTaskRecord[];
+      areas?: NextOverviewArea[];
+    }>(`/task-workflows/next${qs}`);
+    return {
+      today: response.today ?? today ?? '',
+      justCameUp: response.justCameUp ?? [],
+      areas: response.areas ?? []
+    };
+  },
+
+  /**
+  - @author arefin
+  - @description Surfaces scheduled tasks whose start date has arrived into active view
+  */
+  async surfaceDue(today?: string): Promise<{ surfacedCount: number }> {
+    return apiRequest<{ surfacedCount: number }>('/task-workflows/surface-due', {
+      method: 'POST',
+      body: jsonBody(today ? { today } : {})
+    });
   },
 
   /**
@@ -37,7 +84,9 @@ export const tasksApiService = {
   */
   async listLogbook(areaId?: string): Promise<RawTaskRecord[]> {
     const query = areaId ? `&areaId=${encodeURIComponent(areaId)}` : '';
-    const response = await apiRequest<{ items?: RawTaskRecord[] }>(`/task-workflows/logbook?limit=100${query}`);
+    const response = await apiRequest<{ items?: RawTaskRecord[] }>(
+      `/task-workflows/logbook?limit=100${query}`
+    );
     return response.items ?? [];
   },
 
@@ -65,10 +114,13 @@ export const tasksApiService = {
 
   /**
   - @author arefin
-  - @description Marks a task as completed via the workflow completion endpoint
+  - @description Marks a task as completed or reopened via the workflow completion endpoint
   */
-  async complete(id: string): Promise<void> {
-    await apiRequest(`/task-workflows/tasks/${id}/complete`, { method: 'POST', body: jsonBody({ completed: true }) });
+  async complete(id: string, completed = true): Promise<void> {
+    await apiRequest(`/task-workflows/tasks/${id}/complete`, {
+      method: 'POST',
+      body: jsonBody({ completed })
+    });
   },
 
   /**
@@ -76,7 +128,10 @@ export const tasksApiService = {
   - @description Duplicates an existing task
   */
   async duplicate(id: string): Promise<RawTaskRecord> {
-    return apiRequest<RawTaskRecord>(`/task-workflows/tasks/${id}/duplicate`, { method: 'POST', body: jsonBody({}) });
+    return apiRequest<RawTaskRecord>(`/task-workflows/tasks/${id}/duplicate`, {
+      method: 'POST',
+      body: jsonBody({})
+    });
   },
 
   /**
@@ -147,14 +202,21 @@ export const tasksApiService = {
   - @description Fetches the daily planner timeline for the right-hand calendar drawer
   */
   async getDayPlan(date: string): Promise<DayTimelineData> {
-    return apiRequest<DayTimelineData>(`/daily-planner/day?date=${encodeURIComponent(date)}`);
+    const raw = await apiRequest<RawDayPlanResponse>(
+      `/daily-planner/day?date=${encodeURIComponent(date)}`
+    );
+    return calendarTransformService.fromApiDay(raw, date);
   },
 
   /**
   - @author arefin
   - @description Creates a time block on the daily calendar for a task
   */
-  async createTimeBlock(task: { id: string; title: string; estimateMinutes: number | null }, blockDate: string, startMinute: number): Promise<void> {
+  async createTimeBlock(
+    task: { id: string; title: string; estimateMinutes: number | null },
+    blockDate: string,
+    startMinute: number
+  ): Promise<void> {
     await apiRequest('/time-blocks', {
       method: 'POST',
       body: jsonBody({
@@ -176,7 +238,11 @@ export const tasksApiService = {
   - @author arefin
   - @description Logs or skips today's Next Habit directly from the calendar card
   */
-  async trackNextHabit(habitId: string, status: 'completed' | 'skipped', date: string): Promise<void> {
+  async trackNextHabit(
+    habitId: string,
+    status: 'completed' | 'skipped',
+    date: string
+  ): Promise<void> {
     await apiRequest(`/habit-analytics/habits/${habitId}/track`, {
       method: 'POST',
       body: jsonBody({ logDate: date, skip: status === 'skipped', delta: 1 })

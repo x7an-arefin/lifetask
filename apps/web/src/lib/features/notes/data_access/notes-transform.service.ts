@@ -1,3 +1,4 @@
+import { countMarkdownWords, markdownToPlainText } from '@shared/editor/markdown';
 import type { NoteFormValues, NoteItem, RawNoteRecord } from './notes.model';
 
 export const notesTransformService = {
@@ -15,17 +16,28 @@ export const notesTransformService = {
         tags = [];
       }
     }
+    const content = raw.content ?? '';
     return {
       id: raw.id,
       notebookId: raw.notebookId ?? null,
       title: raw.title ?? 'Untitled Note',
-      content: raw.content ?? '',
+      content,
       tags,
       isPinned: raw.isPinned ?? false,
       isTemplate: raw.isTemplate ?? false,
-      wordCount: raw.wordCount ?? 0,
+      wordCount: raw.wordCount && raw.wordCount > 0 ? raw.wordCount : countMarkdownWords(content),
       updatedAt: raw.updatedAt ?? Date.now()
     };
+  },
+
+  /**
+  - @author arefin
+  - @description Builds a clean single-line excerpt string from a note's GFM Markdown body
+  */
+  excerpt(content: string, maxLength = 120): string {
+    const plain = markdownToPlainText(content);
+    if (plain.length <= maxLength) return plain;
+    return `${plain.slice(0, maxLength - 1).trimEnd()}...`;
   },
 
   /**
@@ -37,7 +49,7 @@ export const notesTransformService = {
       .split(',')
       .map((tag) => tag.trim())
       .filter(Boolean);
-    const wordCount = values.content.trim().split(/\s+/).filter(Boolean).length;
+    const wordCount = countMarkdownWords(values.content);
     return {
       notebookId: values.notebookId || null,
       title: values.title.trim(),
@@ -64,7 +76,7 @@ export const notesTransformService = {
       .split(',')
       .map((tag) => tag.trim())
       .filter(Boolean);
-    const wordCount = values.content.trim().split(/\s+/).filter(Boolean).length;
+    const wordCount = countMarkdownWords(values.content);
     return {
       notebookId: values.notebookId || null,
       title: values.title.trim(),

@@ -1,13 +1,13 @@
 <script lang="ts">
-  import StickyNote from '@lucide/svelte/icons/sticky-note';
-  import FileText from '@lucide/svelte/icons/file-text';
   import BookOpen from '@lucide/svelte/icons/book-open';
-  import * as Card from '@shared/ui/card';
-  import { Button } from '@shared/ui/button';
-  import { Textarea } from '@shared/ui/textarea';
-  import { Badge } from '@shared/ui/badge';
-  import PageHeader from '@shared/components/PageHeader.svelte';
+  import FileText from '@lucide/svelte/icons/file-text';
+  import StickyNote from '@lucide/svelte/icons/sticky-note';
   import { getWorkspaceService } from '@core/services/workspace.service.svelte';
+  import PageHeader from '@shared/components/PageHeader.svelte';
+  import { RichTextEditor } from '@shared/editor';
+  import { Badge } from '@shared/ui/badge';
+  import { Button } from '@shared/ui/button';
+  import * as Card from '@shared/ui/card';
 
   const workspace = getWorkspaceService();
 </script>
@@ -15,7 +15,7 @@
 <PageHeader
   eyebrow="SCRATCHPAD & CLIPBOARD"
   title="Quick Note"
-  description="A scratchpad saved to your workspace. Reload to see changes from other devices."
+  description="A persistent Markdown scratchpad saved across your workspace. Promote any thought straight to Notes or Journal."
 >
   {#snippet actions()}
     <Badge variant="secondary">{workspace.quickNoteStatus}</Badge>
@@ -49,12 +49,14 @@
     </Card.Title>
   </Card.Header>
   <Card.Content class="pt-5">
-    <Textarea
-      disabled={workspace.quickNoteStatus === 'Loading…'}
+    <RichTextEditor
+      id="quick-note-editor"
+      variant="full"
+      ariaLabel="Quick Note scratchpad"
       value={workspace.quickNoteContent}
-      oninput={(event) => workspace.scheduleQuickNoteSave(event.currentTarget.value)}
-      placeholder="Jot down meeting snippets, phone numbers, or stray thoughts without breaking focus..."
-      class="min-h-[26rem] resize-y text-sm leading-relaxed"
+      placeholder="Jot down meeting snippets, Markdown checklists, or stray thoughts without breaking focus..."
+      minHeightClass="min-h-[24rem]"
+      onChange={(md) => workspace.scheduleQuickNoteSave(md)}
     />
   </Card.Content>
 </Card.Root>

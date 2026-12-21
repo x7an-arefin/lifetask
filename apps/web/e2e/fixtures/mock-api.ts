@@ -365,9 +365,12 @@ export async function setupMockApi(page: Page): Promise<void> {
     if (path === '/workspace-sync/overview') {
       return route.fulfill(
         envelope({
-          pendingHabits: 2,
-          overdueContacts: 1,
-          activeFocus: {
+          today,
+          pendingHabitsCount: 2,
+          overdueRelationshipsCount: 1,
+          justCameUpTasksCount: 1,
+          vaultConfigured: false,
+          activeFocusSession: {
             id: 'focus-1',
             taskId: 'task-1',
             endsAt: Date.now() + 24 * 60 * 1000,
@@ -379,13 +382,23 @@ export async function setupMockApi(page: Page): Promise<void> {
     if (path === '/workspace-sync/search') {
       return route.fulfill(
         envelope({
-          items: [
-            { id: 'task-1', title: 'Draft architecture RFC for local sync', type: 'Task', href: '/tasks' },
-            { id: 'note-1', title: 'Q4 Architecture Notes', type: 'Note', href: '/notes' },
-            { id: 'con-1', title: 'Maya Lin', type: 'Person', href: '/people' }
-          ]
+          query: url.searchParams.get('q') ?? 'sync',
+          tasks: [{ id: 'task-1', areaId: 'area-personal', title: 'Draft architecture RFC for local sync', status: 'now', isCompleted: false }],
+          goals: [],
+          notes: [{ id: 'note-1', notebookId: 'nb-arch', title: 'Q4 Architecture Notes', isTemplate: false }],
+          journalEntries: [],
+          habits: [],
+          contacts: [{ id: 'con-1', firstName: 'Maya', lastName: 'Lin', category: 'family' }]
         })
       );
+    }
+    if (path === '/tasks' && method === 'GET') {
+      return route.fulfill(envelope({ items: mockTasks }));
+    }
+    if (path.startsWith('/tasks/') && method === 'GET') {
+      const id = path.slice('/tasks/'.length);
+      const match = mockTasks.find((item) => item.id === id) ?? mockTasks[0];
+      return route.fulfill(envelope(match));
     }
     if (path === '/areas' && method === 'GET') {
       return route.fulfill(envelope({ items: mockAreas }));
@@ -402,7 +415,32 @@ export async function setupMockApi(page: Page): Promise<void> {
           items: mockTasks,
           wipWarning: false,
           wipLimit: 5,
-          activeCount: 2
+          activeCount: 2,
+          justCameUpCount: 1
+        })
+      );
+    }
+    if (path === '/task-workflows/next') {
+      return route.fulfill(
+        envelope({
+          today,
+          justCameUp: [mockTasks[0]],
+          areas: [
+            {
+              areaId: 'area-personal',
+              areaName: 'Personal Life',
+              workflow: 'now_later',
+              color: 'blue',
+              tasks: [mockTasks[0], mockTasks[1]]
+            },
+            {
+              areaId: 'area-work',
+              areaName: 'Work & Engineering',
+              workflow: 'kanban',
+              color: 'purple',
+              tasks: [mockTasks[0]]
+            }
+          ]
         })
       );
     }
@@ -413,16 +451,25 @@ export async function setupMockApi(page: Page): Promise<void> {
       return route.fulfill(envelope({ items: mockSubtasks }));
     }
     if (path === '/daily-planner/day') {
+      const startAt = new Date();
+      startAt.setHours(10, 0, 0, 0);
+      const endAt = new Date();
+      endAt.setHours(10, 45, 0, 0);
       return route.fulfill(
         envelope({
           date: today,
           events: [
             {
               id: 'evt-1',
+              connectionId: 'cal-1',
               title: 'Architecture Sync Call',
-              startMinute: 600,
-              endMinute: 645,
-              meetingUrl: 'https://meet.example.com/arch'
+              startAt: startAt.getTime(),
+              endAt: endAt.getTime(),
+              isAllDay: false,
+              videoProvider: 'meet',
+              videoJoinUrl: 'https://meet.example.com/arch',
+              meetingNoteId: null,
+              isEncrypted: false
             }
           ],
           timeBlocks: [
@@ -433,7 +480,8 @@ export async function setupMockApi(page: Page): Promise<void> {
               startMinute: 840,
               durationMinutes: 60,
               itemType: 'task',
-              colorId: 'blue'
+              color: 'blue',
+              status: 'scheduled'
             }
           ],
           nextHabit: {
@@ -441,12 +489,32 @@ export async function setupMockApi(page: Page): Promise<void> {
             name: 'Wake up early',
             color: 'orange',
             scheduledTime: '07:30'
-          }
+          },
+          pendingHabitsCount: 2
         })
       );
     }
     if (path === '/habit-analytics/matrix') {
-      return route.fulfill(envelope({ groups: mockHabitGroups.map(group => ({...group, groupId: group.id, habits: group.habits.map(habit => ({...habit, logs: Object.entries(habit.logsByDate).map(([logDate, log]) => ({logDate, ...log}))}))})) }));
+      return route.fulfill(
+        envelope({
+          groups: mockHabitGroups.map((group) => ({
+            ...group,
+            groupId: group.id,
+            habits: group.habits.map((habit) => ({
+              ...habit,
+              logs: Object.entries(habit.logsByDate).map(([logDate, log]) => ({ logDate, ...log }))
+            }))
+          })),
+          wellbeing: mockDates.map((d, i) => ({
+            id: `wb-${i}`,
+            checkinDate: d,
+            moodScore: 3 + (i % 3),
+            energyScore: 3 + ((i + 1) % 3),
+            stressScore: 2,
+            emotionsJson: JSON.stringify(['Calm', 'Focused'])
+          }))
+        })
+      );
     }
     if (path === '/habit-analytics/wellbeing/summary') {
       return route.fulfill(
@@ -454,6 +522,18 @@ export async function setupMockApi(page: Page): Promise<void> {
           mood: { currentAverage: 4.2, deltaPercent: 8 },
           energy: { currentAverage: 3.9, deltaPercent: 5 },
           stress: { currentAverage: 2.1, deltaPercent: -12 },
+          currentSeries: mockDates.map((d, i) => ({
+            date: d,
+            mood: 3.4 + (i % 3) * 0.6,
+            energy: 3.2 + ((i + 1) % 3) * 0.5,
+            stress: 2.4 - (i % 2) * 0.4
+          })),
+          previousSeries: mockDates.map((d, i) => ({
+            date: d,
+            mood: 3.1 + (i % 2) * 0.4,
+            energy: 3.0 + (i % 2) * 0.4,
+            stress: 2.8
+          })),
           mostCommonEmotions: [
             { slug: 'Calm', count: 9 },
             { slug: 'Focused', count: 7 },
@@ -461,6 +541,24 @@ export async function setupMockApi(page: Page): Promise<void> {
           ]
         })
       );
+    }
+    if (path === '/wellbeing-checkins' && method === 'GET') {
+      return route.fulfill(
+        envelope({
+          items: mockDates.map((d, i) => ({
+            id: `wb-${i}`,
+            checkinDate: d,
+            moodScore: 3 + (i % 3),
+            energyScore: 3 + ((i + 1) % 3),
+            stressScore: 2,
+            emotionsJson: JSON.stringify(i % 2 === 0 ? ['Calm', 'Focused'] : ['Grateful']),
+            note: i === mockDates.length - 1 ? 'Maintained calm steady energy across deep work blocks.' : null
+          }))
+        })
+      );
+    }
+    if (path === '/sync-devices' && method === 'GET') {
+      return route.fulfill(envelope({ items: [{ id: 'dev-1', deviceName: 'Desktop Browser', platform: 'Web' }] }));
     }
     if (path === '/notebooks' && method === 'GET') {
       return route.fulfill(envelope({ items: mockNotebooks }));

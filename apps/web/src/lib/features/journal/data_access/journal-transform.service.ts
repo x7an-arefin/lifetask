@@ -1,3 +1,4 @@
+import { countMarkdownWords, markdownToPlainText } from '@shared/editor/markdown';
 import type { JournalEntryItem, JournalFormValues } from './journal.model';
 
 export const journalTransformService = {
@@ -22,7 +23,8 @@ export const journalTransformService = {
   - @description Converts validated journal form values into a create payload
   */
   toCreatePayload(values: JournalFormValues): Record<string, unknown> {
-    const wordCount = values.content.trim().split(/\s+/).filter(Boolean).length;
+    const wordCount = countMarkdownWords(values.content);
+    const fallbackExcerpt = markdownToPlainText(values.content).slice(0, 140);
     return {
       entryDate: values.entryDate,
       yearMonth: values.entryDate.slice(0, 7),
@@ -31,7 +33,7 @@ export const journalTransformService = {
       content: values.content,
       isHappyMemory: values.isHappyMemory,
       happyMemoryExcerpt: values.isHappyMemory
-        ? values.happyMemoryExcerpt?.trim() || values.content.slice(0, 140)
+        ? values.happyMemoryExcerpt?.trim() || fallbackExcerpt
         : null,
       templateId: null,
       source: null,
@@ -47,7 +49,8 @@ export const journalTransformService = {
   - @description Converts validated journal form values into a partial update payload
   */
   toUpdatePayload(values: JournalFormValues): Record<string, unknown> {
-    const wordCount = values.content.trim().split(/\s+/).filter(Boolean).length;
+    const wordCount = countMarkdownWords(values.content);
+    const fallbackExcerpt = markdownToPlainText(values.content).slice(0, 140);
     return {
       entryDate: values.entryDate,
       yearMonth: values.entryDate.slice(0, 7),
@@ -56,7 +59,7 @@ export const journalTransformService = {
       content: values.content,
       isHappyMemory: values.isHappyMemory,
       happyMemoryExcerpt: values.isHappyMemory
-        ? values.happyMemoryExcerpt?.trim() || values.content.slice(0, 140)
+        ? values.happyMemoryExcerpt?.trim() || fallbackExcerpt
         : null,
       wordCount
     };

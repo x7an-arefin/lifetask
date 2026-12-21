@@ -1,5 +1,6 @@
 import { createContext } from 'svelte';
 import { toast } from 'svelte-sonner';
+import { countMarkdownWords, toggleMarkdownTaskLine } from '@shared/editor/markdown';
 import { notesApiService } from './notes-api.service';
 import { notesTransformService } from './notes-transform.service';
 import { noteFormSchema, type NotebookItem, type NoteItem } from './notes.model';
@@ -20,8 +21,17 @@ export class NotesService {
   formTagsText = $state('');
   formIsPinned = $state(false);
   formIsTemplate = $state(false);
+  notebookSheetOpen = $state(false);
+  isSubmittingNotebook = $state(false);
   editingNotebook = $state<string | null>(null);
   newNotebookName = $state('');
+  newNotebookColor = $state('blue');
+  quickViewNoteId = $state<string | null>(null);
+  quickViewOpen = $state(false);
+  shareSheetOpen = $state(false);
+  shareNoteId = $state<string | null>(null);
+  shareBusy = $state(false);
+  activeShareByNoteId = $state<Record<string, { id: string; slug: string }>>({});
 
   filteredNotes = $derived.by(() => {
     const q = this.searchQuery.trim().toLowerCase();
@@ -39,6 +49,8 @@ export class NotesService {
   activeNote = $derived(
     this.filteredNotes.find((item) => item.id === this.selectedNoteId) ?? this.filteredNotes[0] ?? null
   );
+  quickViewNote = $derived(this.items.find((item) => item.id === this.quickViewNoteId) ?? null);
+  shareNote = $derived(this.items.find((item) => item.id === this.shareNoteId) ?? null);
 
   /**
   - @author arefin
@@ -62,7 +74,7 @@ export class NotesService {
 
   /**
   - @author arefin
-  - @description Creates a new notebook folder
+  - @description Removes an empty notebook folder after verifying no notes remain inside
   */
   async removeNotebook(id: string): Promise<void> {
     try {
@@ -75,24 +87,60 @@ export class NotesService {
     }
   }
 
+  /**
+  - @author arefin
+  - @description Opens the right-side sheet to create a new notebook folder
+  */
+  openCreateNotebook(): void {
+    this.editingNotebook = null;
+    this.newNotebookName = '';
+    this.newNotebookColor = 'blue';
+    this.notebookSheetOpen = true;
+  }
+
+  /**
+  - @author arefin
+  - @description Opens the right-side sheet populated to edit an existing notebook folder
+  */
+  openEditNotebook(notebook: NotebookItem): void {
+    this.editingNotebook = notebook.id;
+    this.newNotebookName = notebook.name;
+    this.newNotebookColor = notebook.color || 'blue';
+    this.notebookSheetOpen = true;
+  }
+
+  /**
+  - @author arefin
+  - @description Creates or renames a notebook folder from the right-side form sheet
+  */
   async createNotebook(event: SubmitEvent): Promise<void> {
     event.preventDefault();
     const name = this.newNotebookName.trim();
     if (!name) return;
+    this.isSubmittingNotebook = true;
     try {
       if (this.editingNotebook) {
-        const updated = await notesApiService.renameNotebook(this.editingNotebook, name);
-        this.notebooks = this.notebooks.map(nb => nb.id === updated.id ? updated : nb);
+        const updated = await notesApiService.renameNotebook(
+          this.editingNotebook,
+          name,
+          this.newNotebookColor
+        );
+        this.notebooks = this.notebooks.map((nb) => (nb.id === updated.id ? updated : nb));
         this.editingNotebook = null;
         this.newNotebookName = '';
+        this.notebookSheetOpen = false;
+        toast.success('Notebook updated');
         return;
       }
-      const created = await notesApiService.createNotebook(name);
+      const created = await notesApiService.createNotebook(name, this.newNotebookColor);
       this.notebooks = [...this.notebooks, created];
       this.newNotebookName = '';
+      this.notebookSheetOpen = false;
       toast.success('Notebook created');
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : 'Unable to create notebook');
+      toast.error(cause instanceof Error ? cause.message : 'Unable to save notebook');
+    } finally {
+      this.isSubmittingNotebook = false;
     }
   }
 
@@ -188,26 +236,65 @@ export class NotesService {
 
   /**
   - @author arefin
-  - @description Toggles a Markdown checklist line (- [ ] or - [x]) inside a note and persists it
+  - @description Toggles the nth Markdown task checkbox inside a note and persists changes
   */
-  async toggleChecklistLine(note: NoteItem, lineIndex: number): Promise<void> {
-    const lines = note.content.split('\n');
-    const target = lines[lineIndex];
-    if (target === undefined) return;
-    if (/^\s*-\s+\[\s\]/.test(target)) {
-      lines[lineIndex] = target.replace(/-\s+\[\s\]/, '- [x]');
-    } else if (/^\s*-\s+\[[xX]\]/.test(target)) {
-      lines[lineIndex] = target.replace(/-\s+\[[xX]\]/, '- [ ]');
-    } else {
-      return;
-    }
-    const nextContent = lines.join('\n');
+  async toggleChecklistTask(note: NoteItem, taskIndex: number, checked: boolean): Promise<void> {
+    const nextContent = toggleMarkdownTaskLine(note.content, taskIndex, checked);
+    if (nextContent === note.content) return;
     try {
-      const updated = await notesApiService.updateNote(note.id, { content: nextContent });
+      const updated = await notesApiService.updateNote(note.id, {
+        content: nextContent,
+        wordCount: countMarkdownWords(nextContent)
+      });
       const mapped = notesTransformService.fromApi(updated);
       this.items = this.items.map((item) => (item.id === mapped.id ? mapped : item));
     } catch (cause) {
       toast.error(cause instanceof Error ? cause.message : 'Unable to update checklist');
+    }
+  }
+
+  /**
+  - @author arefin
+  - @description Persists live Markdown edits directly for the selected note
+  */
+  async updateActiveContent(note: NoteItem, nextContent: string): Promise<void> {
+    const previous = note.content;
+    if (nextContent === previous) return;
+    this.items = this.items.map((item) =>
+      item.id === note.id
+        ? { ...item, content: nextContent, wordCount: countMarkdownWords(nextContent) }
+        : item
+    );
+    try {
+      const updated = await notesApiService.updateNote(note.id, {
+        content: nextContent,
+        wordCount: countMarkdownWords(nextContent)
+      });
+      const mapped = notesTransformService.fromApi(updated);
+      this.items = this.items.map((item) => (item.id === mapped.id ? mapped : item));
+    } catch (cause) {
+      this.items = this.items.map((item) => (item.id === note.id ? { ...item, content: previous } : item));
+      toast.error(cause instanceof Error ? cause.message : 'Unable to save note changes');
+    }
+  }
+
+  /**
+  - @author arefin
+  - @description Instantiates a fresh editable note from an existing template
+  */
+  async instantiateTemplate(templateNote: NoteItem): Promise<void> {
+    try {
+      const created = await notesApiService.createFromTemplate(
+        templateNote.id,
+        this.selectedNotebookId || null,
+        `${templateNote.title} (${new Date().toISOString().slice(0, 10)})`
+      );
+      const mapped = notesTransformService.fromApi(created);
+      this.items = [mapped, ...this.items];
+      this.selectedNoteId = mapped.id;
+      toast.success('Created note from template');
+    } catch (cause) {
+      toast.error(cause instanceof Error ? cause.message : 'Unable to use template');
     }
   }
 
@@ -223,16 +310,62 @@ export class NotesService {
 
   /**
   - @author arefin
+  - @description Opens the right-side Quick View sheet for inspecting or checking off a note
+  */
+  openQuickView(note: NoteItem): void {
+    this.quickViewNoteId = note.id;
+    this.selectedNoteId = note.id;
+    this.quickViewOpen = true;
+  }
+
+  /**
+  - @author arefin
+  - @description Opens the right-side public sharing drawer for a specific note
+  */
+  openShareSheet(note: NoteItem): void {
+    this.shareNoteId = note.id;
+    this.shareSheetOpen = true;
+  }
+
+  /**
+  - @author arefin
   - @description Generates and copies a read-only public web link for a note
   */
   async sharePublic(noteId: string): Promise<void> {
+    const note = this.items.find((item) => item.id === noteId);
+    if (!note) return;
+    this.shareBusy = true;
     try {
-      const result = await notesApiService.createPublicShare(noteId);
+      const result = await notesApiService.createPublicShare(note.id, note.title, note.content);
+      this.activeShareByNoteId = { ...this.activeShareByNoteId, [note.id]: result };
       const shareUrl = `${window.location.origin}/public-notes/${result.slug}`;
       await navigator.clipboard?.writeText(shareUrl).catch(() => undefined);
       toast.success('Public read-only link copied to clipboard');
     } catch (cause) {
       toast.error(cause instanceof Error ? cause.message : 'Unable to share note');
+    } finally {
+      this.shareBusy = false;
+    }
+  }
+
+  /**
+  - @author arefin
+  - @description Revokes an active public read-only share link for a note
+  */
+  async revokePublicShare(noteId: string): Promise<void> {
+    const activeShare = this.activeShareByNoteId[noteId];
+    if (!activeShare) return;
+    this.shareBusy = true;
+    try {
+      await notesApiService.revokePublicShare(activeShare.id);
+      const next = { ...this.activeShareByNoteId };
+      delete next[noteId];
+      this.activeShareByNoteId = next;
+      toast.success('Public link revoked');
+    } catch (cause) {
+      toast.error(cause instanceof Error ? cause.message : 'Unable to revoke public share');
+    } finally {
+      this.shareBusy = false;
     }
   }
 

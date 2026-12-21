@@ -1,6 +1,14 @@
 import { apiRequest, jsonBody } from '@core/services/api.service';
 import type { CalendarConnectionItem, UserPreferencesModel } from './settings.model';
 
+export interface SyncDeviceItem {
+  id: string;
+  deviceName?: string;
+  platform?: string;
+  lastSeenAt?: number;
+  lastSyncVersion?: number;
+}
+
 export const settingsApiService = {
   /**
   - @author arefin
@@ -66,5 +74,14 @@ export const settingsApiService = {
   */
   async removeCalendar(id: string): Promise<void> {
     await apiRequest(`/calendar-connections/${id}`, { method: 'DELETE' });
+  },
+
+  /**
+  - @author arefin
+  - @description Lists registered workspace sync devices for multi-device visibility
+  */
+  async listSyncDevices(): Promise<SyncDeviceItem[]> {
+    const response = await apiRequest<{ items?: SyncDeviceItem[] }>('/sync-devices?limit=50');
+    return response.items ?? [];
   }
 };

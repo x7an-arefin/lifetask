@@ -1,11 +1,19 @@
 <script lang="ts">
+  import DurationPicker from '@shared/components/DurationPicker.svelte';
   import FormSheet from '@shared/components/FormSheet.svelte';
+  import SelectField from '@shared/components/SelectField.svelte';
+  import { SWATCH_COLORS } from '@shared/formatters/colors';
+  import { formatMinutesToClock } from '@shared/formatters/date';
   import { Input } from '@shared/ui/input';
   import { Label } from '@shared/ui/label';
-  import { SWATCH_COLORS } from '@shared/formatters/colors';
   import { getCalendarService } from '../data_access/calendar.service.svelte';
 
   const service = getCalendarService();
+
+  const hourOptions = Array.from({ length: 24 }, (_, hour) => ({
+    value: String(hour),
+    label: formatMinutesToClock(hour * 60)
+  }));
 </script>
 
 <FormSheet
@@ -23,12 +31,23 @@
 
   <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
     <div class="flex flex-col gap-2">
-      <Label for="block-hour">Start Hour (0-23)</Label>
-      <Input id="block-hour" type="number" min="0" max="23" bind:value={service.formStartHour} />
+      <Label for="block-hour">Start Time</Label>
+      <SelectField
+        id="block-hour"
+        value={String(service.formStartHour)}
+        options={hourOptions}
+        onValueChange={(next) => {
+          service.formStartHour = Number(next);
+        }}
+      />
     </div>
     <div class="flex flex-col gap-2">
-      <Label for="block-duration">Duration (minutes)</Label>
-      <Input id="block-duration" type="number" min="5" max="720" bind:value={service.formDuration} />
+      <Label for="block-duration">Duration</Label>
+      <DurationPicker
+        id="block-duration"
+        bind:value={service.formDuration}
+        presets={[15, 30, 45, 60, 90, 120]}
+      />
     </div>
   </div>
 

@@ -29,6 +29,7 @@ export class JournalService {
   formContent = $state('');
   formIsMemory = $state(false);
   formMemoryExcerpt = $state('');
+  templateSheetOpen = $state(false);
   editingTemplate = $state<string | null>(null);
   newTemplateName = $state('');
   newTemplatePrompt = $state('');
@@ -233,7 +234,29 @@ export class JournalService {
 
   /**
   - @author arefin
-  - @description Saves a new daily reflection template
+  - @description Opens the right-side sheet to create a new journal reflection template
+  */
+  openCreateTemplate(): void {
+    this.editingTemplate = null;
+    this.newTemplateName = '';
+    this.newTemplatePrompt = '';
+    this.templateSheetOpen = true;
+  }
+
+  /**
+  - @author arefin
+  - @description Opens the right-side sheet populated to edit an existing journal template
+  */
+  openEditTemplate(template: JournalTemplateItem): void {
+    this.editingTemplate = template.id;
+    this.newTemplateName = template.name;
+    this.newTemplatePrompt = template.content;
+    this.templateSheetOpen = true;
+  }
+
+  /**
+  - @author arefin
+  - @description Saves a new or updated daily reflection template from the right-side sheet
   */
   async createTemplate(event: SubmitEvent): Promise<void> {
     event.preventDefault();
@@ -244,7 +267,7 @@ export class JournalService {
       const content = this.newTemplatePrompt.trim();
       if (this.editingTemplate) {
         const updated = await journalApiService.editTemplate(this.editingTemplate, name, content);
-        this.templates = this.templates.map(t => t.id === updated.id ? updated : t);
+        this.templates = this.templates.map((t) => (t.id === updated.id ? updated : t));
         this.editingTemplate = null;
       } else {
         const created = await journalApiService.createTemplate(name, content);
@@ -252,6 +275,7 @@ export class JournalService {
       }
       this.newTemplateName = '';
       this.newTemplatePrompt = '';
+      this.templateSheetOpen = false;
       toast.success('Template saved');
     } catch (cause) {
       toast.error(cause instanceof Error ? cause.message : 'Unable to save template');
